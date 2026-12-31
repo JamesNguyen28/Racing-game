@@ -34,7 +34,7 @@ Start the installed app once while online. After that it needs no connection.
 | Steer, throttle, brake | Arrows or WASD | Left stick, RT, LT |
 | Camera | C | Y |
 | Gears | E up, Q down | RB, LB or X |
-| Handbrake (cars) | Space | B |
+| Drift, handbrake | Space | B |
 | Look back | B | |
 | Nitro | Shift or N | A |
 | Pit this lap | T | D-pad up |
@@ -55,6 +55,9 @@ Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
 ## Racing
 
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
+- **Handling** has two modes in the Race tab. **Arcade** (the default) has more grip and quicker steering, and cannot spin. **Simulation** is the full tyre model with Casual, Sport and Pro aids. Each keeps its own lap records and ghosts.
+- **Drifting** (Arcade): above 40 km/h, steer and press the handbrake. Steering then sets the angle and the line; steer the other way or lift off to straighten up. Braking and accelerating together while steering also starts a slide. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
+- **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
 - **Nitro** gives up to 60% more power for 4.5 seconds from a full bottle. It refills slowly as you drive, faster in a slipstream. Rivals use it on the straights too. Turn it off in the Race tab; lap records are kept separately with it on and off.
 - **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
@@ -79,7 +82,7 @@ Motion blur has its own switch in Settings.
 | Frustum culling | Scenery is cut into chunks; instanced rivals and nearby trees are tested by hand (`fleet.js`, `nature.js`) |
 | Occlusion culling | `Culler` in `bake.js`: a height map of the circuit decides which chunks each 40 m of road can see. Worked out ahead of the car, then cached |
 | Draw-call batching | Buildings, barriers and props merge into chunks that share one material; rivals and wheels are instanced (`fleet.js`) |
-| Trim sheet | `sheet.js`: facades, concrete, metal and crowd share one 512 x 4096 texture set, painted at load |
+| Trim sheet | `sheet.js`: facades, concrete and metal share one 512 x 4096 texture set, painted at load |
 | Level of detail | Three car bodies, two wheels, three terrain grids, mesh trees near and cards far |
 | Billboard impostors | Distant trees are cards baked from the 3D models with normals, so they light correctly |
 | Light baking | `Baker` in `bake.js`: sun visibility, open sky and street-lamp light for the whole map, baked on the GPU and refreshed as the sun moves |
@@ -106,14 +109,15 @@ Motion blur has its own switch in Settings.
 |---|---|
 | `src/track.js` | Centreline, barriers, racing-line solver, speed profile |
 | `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
-| `src/physics.js` | Four-wheel car model, motorcycle model, tyre heat and wear |
+| `src/physics.js` | Four-wheel car model, arcade car model (`arcade`), motorcycle model, tyre heat and wear |
 | `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
 | `src/ghost.js` | Best-lap recording and ghost car |
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
 | `src/world.js`, `src/env.js`, `src/textures.js` | Scenery, sky, light, rain, generated textures |
+| `src/crowd.js` | Spectators: instanced models in three levels of detail, far cards drawn from the same models, clothing and animation shaders |
 | `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
 | `src/closed.js` | Halcyon GT and Aubrac prototype: materials, liveries, cockpit, arms |
-| `tools/car/` | The modelling scripts for both cars (Python with Blender's `bpy`). `build.py` makes the surfaces, `bake.mjs` packs them |
+| `tools/car/` | The modelling scripts for both cars (Python with Blender's `bpy`). `build.py` makes the surfaces, `bake.mjs` packs them. `people.py` models the spectators |
 | `src/shared.js` | Noise, shared shader uniforms, scratch pools |
 | `src/bake.js` | Height map, light baking, occlusion culling |
 | `src/sheet.js` | Trim sheet painter |
