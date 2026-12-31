@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wetline Racing</title>
+<meta name="claude:search" content="A 3D motorsport simulator called Wetline, playable in the browser. Race a GT coupé, Le Mans prototype, single-seater or superbike on Monaco, Hanoi, Le Mans and Spa in first or third person. Set the season, weather and time of day, or leave them to chance: rain, snow and heat change tyre temperature and grip. Keyboard, gamepad and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#121416">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wetline">
+<!--pwa-->
+</head>
+<body>
+<canvas id="gl" aria-label="Race view"></canvas>
+<div id="hud" hidden>
+ <div id="pos"><b id="hpos">1</b><span id="hof">/8</span><div id="hlap">Lap 1/3</div></div>
+ <div id="tim"><div id="ht">0:00.000</div><div id="hd"></div><div id="hs"><i></i><i></i><i></i></div><div id="hb"></div></div>
+ <canvas id="map" width="300" height="300" aria-hidden="true"></canvas>
+ <div id="tyres"><div class="ty"><i></i><i></i><i></i><i></i></div><div id="tinfo"></div></div>
+ <div id="wx"></div>
+ <div id="spd"><div id="rpm"></div><div class="r"><b id="hg">N</b><div><span id="hv">0</span><small>km/h</small></div></div><div id="aid"><span id="aabs">ABS</span><span id="atc">TC</span><span id="adr">Draft</span></div></div>
+ <div id="msg" role="status"></div><div id="flag"></div>
+ <div id="touch"><div id="tl" class="tb">◀</div><div id="tr" class="tb">▶</div><div id="tw"><i></i></div><div id="tb" class="tb pd">Brake</div><div id="tg" class="tb pd">Go</div></div>
+ <div id="tk"><button id="bcam" aria-label="Change camera">Camera</button><button id="brst" aria-label="Reset to track">Reset</button><button id="bpit">Pit</button><button id="bpause" aria-label="Pause">Pause</button></div>
+</div>
+<main id="menu"></main>
+<div id="over" hidden></div>
+<div id="load"><div><p class="mark">Wetline</p><div class="bar"><i></i></div><p id="lt">Starting</p></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

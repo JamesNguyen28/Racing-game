@@ -1,0 +1,125 @@
+# Wetline Racing
+
+A 3D motorsport simulator for the browser: a GT coupé, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans and Spa, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+```
+
+Needs Node 20.19 or newer. `npx vite build --mode solo` writes one self-contained `dist-solo/index.html` that opens by double-clicking.
+
+## Deploy on Vercel
+
+1. Push this folder to a GitHub repository.
+2. In Vercel choose **Add New > Project**, import the repository and press **Deploy**. `vercel.json` already sets the build.
+
+## Install for offline play
+
+Open your Vercel address once while online and wait for the menu. Then:
+
+- **iPhone or iPad (Safari):** Share > Add to Home Screen.
+- **Android (Chrome):** menu > Install app.
+- **MacBook (Chrome or Edge):** install icon in the address bar. **Safari:** File > Add to Dock.
+
+Start the installed app once while online. After that it needs no connection.
+
+## Controls
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer, throttle, brake | Arrows or WASD | Left stick, RT, LT |
+| Camera | C | Y |
+| Gears | E up, Q down | RB or A, LB or X |
+| Handbrake (cars) | Space | B |
+| Look back | B | |
+| Pit this lap | T | D-pad up |
+| Reset to track | R | View |
+| Racing line | L | |
+| Pause, change weather | P or Esc | Menu |
+
+Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
+
+## How the weather works
+
+- **Season, latitude and hour** set the real sun position, air temperature and track temperature.
+- **Rain** builds a water film in millimetres. It drains, evaporates and is cleared from the racing line by traffic. Puddles in the road shader and in the tyre model come from the same function, so what you see is what you feel.
+- **Tyres** have a surface and a core temperature. Sliding heats them; air, water and speed cool them. Each compound has its own temperature window and its own grip curve against water depth. Too much speed on standing water aquaplanes.
+- In the wet, the rubbered racing line is slightly slippier than the rest of the road, as in real life.
+- Rivals obey the same grip numbers.
+
+## Racing
+
+- **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
+- **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
+- **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
+
+## Graphics settings
+
+| Setting | What it adds |
+|---|---|
+| Low | Tree cards only, no shadows |
+| Medium (phones and tablets by default) | Soft shadows, nearby 3D trees, grass, rain splashes |
+| High (computers by default) | Distance-softened shadows, volumetric fog, ambient occlusion, sun shafts, motion blur, live paint reflections, mirrored wet road |
+| Ultra | More of everything, sharper shadows |
+
+The game lowers its resolution, then its heaviest effects, when a device cannot keep up.
+
+Motion blur has its own switch in Settings.
+
+## How it stays fast
+
+| Technique | Where |
+|---|---|
+| Frustum culling | Scenery is cut into chunks; instanced rivals and nearby trees are tested by hand (`fleet.js`, `nature.js`) |
+| Occlusion culling | `Culler` in `bake.js`: a height map of the circuit decides which chunks each 40 m of road can see. Worked out ahead of the car, then cached |
+| Draw-call batching | Buildings, barriers and props merge into chunks that share one material; rivals and wheels are instanced (`fleet.js`) |
+| Trim sheet | `sheet.js`: facades, concrete, metal and crowd share one 512 x 4096 texture set, painted at load |
+| Level of detail | Three car bodies, two wheels, three terrain grids, mesh trees near and cards far |
+| Billboard impostors | Distant trees are cards baked from the 3D models with normals, so they light correctly |
+| Light baking | `Baker` in `bake.js`: sun visibility, open sky and street-lamp light for the whole map, baked on the GPU and refreshed as the sun moves |
+| Object pooling | Particles live in a ring buffer, rivals are reused between races, per-frame maths reuses scratch objects |
+| Mesh quantisation | Scenery, terrain, trees and cars use 8- and 16-bit vertex data |
+
+## How it looks the way it does
+
+| Technique | Where |
+|---|---|
+| Procedural noise | One 256 x 256 lattice in `shared.js` feeds clouds, puddles, ground and fog |
+| Displacement | Sea waves move real vertices; gravel, soil and verge use parallax occlusion from `surface.webp` (High and Ultra) |
+| Normal and roughness maps | Road, ground, bark, facades, tyres and car body |
+| Soft shadows | `softShadows` in `env.js`: blur grows with distance from the object casting the shadow |
+| HDR lighting | The live sky is captured into an HDR environment map, so reflections follow the hour and weather |
+| Subsurface scattering | Leaves and grass glow when the sun is behind them |
+| Particles | `Particles` and `Splash` in `fx.js`, animated on the GPU |
+| Volumetric fog | `Volume` in `fx.js`: marched through the shadow map, so trees and buildings cut shafts through it |
+| Motion blur, ACES tone mapping | `Post` in `fx.js` |
+
+## Code map
+
+| File | Job |
+|---|---|
+| `src/track.js` | Centreline, barriers, racing-line solver, speed profile |
+| `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
+| `src/physics.js` | Four-wheel car model, motorcycle model, tyre heat and wear |
+| `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
+| `src/ghost.js` | Best-lap recording and ghost car |
+| `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
+| `src/world.js`, `src/env.js`, `src/textures.js` | Scenery, sky, light, rain, generated textures |
+| `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
+| `src/concept.js` | GT and prototype, built from the scanned-quality car model |
+| `src/shared.js` | Noise, shared shader uniforms, scratch pools |
+| `src/bake.js` | Height map, light baking, occlusion culling |
+| `src/sheet.js` | Trim sheet painter |
+| `src/fleet.js` | Instanced rivals and wheels, far car bodies |
+| `src/vehicles.js` | Single-seater, superbike, cockpits, wheels |
+| `src/assets.js`, `src/assets/` | Asset loader and baked models and textures |
+| `src/audio.js` | Synthesised engine, tyre, wind and rain sound |
+| `src/fx.js` | Post-processing (ambient occlusion, bloom, motion blur, sun shafts), wet-road mirror, live paint reflections, particles, volumetric fog |
+| `src/main.js`, `src/ui.js`, `src/input.js` | Game loop, menus and HUD, controls |
+| `tools/` | Scripts that baked `src/data` from public geodata and `src/assets` from open models and textures |
+
+Code is MIT licensed. Track data has its own licences: see [DATA.md](DATA.md). Vehicles and trackside brands are invented. This project is not affiliated with any circuit, manufacturer or championship.
