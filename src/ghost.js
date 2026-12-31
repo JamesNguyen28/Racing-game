@@ -1,11 +1,11 @@
 import*as THREE from'three';import{store,lerp,clamp}from'./util.js';import{buildVehicle}from'./vehicles.js';
 // Your best lap, replayed as a see-through car. Ten samples a second: distance along the lap, offset from the centreline, heading and lean, packed into 16-bit integers.
-const HZ=10,key=(t,v)=>'ghost.'+t+'.'+v;
+const HZ=10,key=k=>'ghost.'+k;
 const pack=a=>{const u=new Uint8Array(Int16Array.from(a).buffer);let s='';for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode(...u.subarray(i,i+4096));return btoa(s)},unpack=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Int16Array(u.buffer)};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Ghost{
  constructor(scene,T){this.scene=scene;this.T=T;this.rec=[];this.lap=null;this.x=this.z=0;this.on=false}
- load(track,veh){this.k=key(track,veh);const r=store.get(this.k,null);this.lap=null;try{if(r?.d)this.use(unpack(r.d),r.t)}catch{}}
+ load(k){this.k=key(k);const r=store.get(this.k,null);this.lap=null;try{if(r?.d)this.use(unpack(r.d),r.t)}catch{}}
  use(a,t){const n=a.length>>2,s=new Float64Array(n);let c=0;for(let i=0;i<n;i++)s[i]=(c+=a[i*4]);this.lap={a,s,n,t}}
  // called every frame of a flying lap; samples land on exact tenths whatever the frame rate
  start(){this.rec.length=0;this.cm=0;this.p=null}

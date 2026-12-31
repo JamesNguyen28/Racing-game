@@ -1,6 +1,6 @@
 # Wetline Racing
 
-A 3D motorsport simulator for the browser: a GT coupé, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans and Spa, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
+A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans and Spa, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
 
 ## Run it
 
@@ -33,9 +33,10 @@ Start the installed app once while online. After that it needs no connection.
 |---|---|---|
 | Steer, throttle, brake | Arrows or WASD | Left stick, RT, LT |
 | Camera | C | Y |
-| Gears | E up, Q down | RB or A, LB or X |
+| Gears | E up, Q down | RB, LB or X |
 | Handbrake (cars) | Space | B |
 | Look back | B | |
+| Nitro | Shift or N | A |
 | Pit this lap | T | D-pad up |
 | Reset to track | R | View |
 | Racing line | L | |
@@ -54,6 +55,7 @@ Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
 ## Racing
 
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
+- **Nitro** gives up to 60% more power for 4.5 seconds from a full bottle. It refills slowly as you drive, faster in a slipstream. Rivals use it on the straights too. Turn it off in the Race tab; lap records are kept separately with it on and off.
 - **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
@@ -110,7 +112,8 @@ Motion blur has its own switch in Settings.
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
 | `src/world.js`, `src/env.js`, `src/textures.js` | Scenery, sky, light, rain, generated textures |
 | `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
-| `src/concept.js` | GT and prototype, built from the scanned-quality car model |
+| `src/closed.js` | Halcyon GT and Aubrac prototype: materials, liveries, cockpit, arms |
+| `tools/car/` | The modelling scripts for both cars (Python with Blender's `bpy`). `build.py` makes the surfaces, `bake.mjs` packs them |
 | `src/shared.js` | Noise, shared shader uniforms, scratch pools |
 | `src/bake.js` | Height map, light baking, occlusion culling |
 | `src/sheet.js` | Trim sheet painter |

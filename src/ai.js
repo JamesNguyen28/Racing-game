@@ -3,10 +3,10 @@ import{clamp,lerp,damp,wrapAng}from'./util.js';
 // Each has a temperament: how late they brake, how hard they defend, how often they get it wrong. Mistakes grow with pressure and rain.
 const ERR=[.05,.032,.02,.011];
 export class Rival{
- constructor(i,spec,track,skill,color,name){Object.assign(this,{i,spec,T:track,skill,color,name,s:0,d:0,v:0,dv:0,off:0,offT:0,x:0,z:0,y:0,yaw:0,lap:0,prog:0,roll:0,pitch:0,lean:0,steer:0,brake:0,rot:0,push:0,times:[],best:Infinity,lapT:0,think:Math.random(),vd:0,slide:0,cn:-1,late:0,err:'',cost:0,defd:false,guard:0,errs:0,aggr:.25+.75*Math.random(),care:.6+.8*Math.random()})}
+ constructor(i,spec,track,skill,color,name){Object.assign(this,{i,spec,T:track,skill,color,name,s:0,d:0,v:0,dv:0,off:0,offT:0,x:0,z:0,y:0,yaw:0,lap:0,prog:0,roll:0,pitch:0,lean:0,steer:0,brake:0,rot:0,push:0,times:[],best:Infinity,lapT:0,think:Math.random(),vd:0,slide:0,cn:-1,late:0,err:'',cost:0,defd:false,guard:0,errs:0,nos:1,nosK:0,boost:0,useN:0,aggr:.25+.75*Math.random(),care:.6+.8*Math.random()})}
  grid(s,d){this.s=((s%this.T.len)+this.T.len)%this.T.len;this.d=d;this.v=0;this.prog=s;this.lap=0;this.off=d-this.T.at(this.s).line;this.place(0)}
  // one decision per corner, taken on the approach
- plan(behind,race){this.late=(Math.random()-.4+this.aggr*.35)*7;this.err='';this.cost=0;const press=behind<this.v*.8?1:0,p=ERR[race.diff??1]*this.care*(1+press*1.1+(race.wet||0)*1.2);if(Math.random()<p&&race.live){const u=Math.random();this.errs++;if(u<.5){this.err='lock';this.late=13+Math.random()*13}else if(u<.82)this.err='wide';else{this.err='early';this.late=-22}}}
+ plan(behind,race){this.useN=Math.random()<.3+this.aggr*.45?1:0;this.late=(Math.random()-.4+this.aggr*.35)*7;this.err='';this.cost=0;const press=behind<this.v*.8?1:0,p=ERR[race.diff??1]*this.care*(1+press*1.1+(race.wet||0)*1.2);if(Math.random()<p&&race.live){const u=Math.random();this.errs++;if(u<.5){this.err='lock';this.late=13+Math.random()*13}else if(u<.82)this.err='wide';else{this.err='early';this.late=-22}}}
  update(dt,all,race,vt){
   const T=this.T,q=T.at(this.s),L=T.len,n=T.n,i0=Math.floor(this.s/T.ds)%n,w=this.spec.wid,len=this.spec.len,B=T.bend[T.nb[i0]];this.think-=dt;
   let gapA=1e9,gapB=1e9,car=null,back=null,lo=-1e9,hi=1e9,nose=0;
@@ -34,7 +34,10 @@ export class Rival{
   this.off=damp(this.off,this.offT,1.1,dt);this.push=clamp(this.push,-2.4,2.4);this.off+=this.push*dt*2.2;this.push*=1-dt*2.5;
   if(car){const cl=this.v-car.v,safe=len*.98+Math.max(0,cl)*.55+1;if(gapA<safe)vmax=Math.min(vmax,car.v-(safe-gapA)*.9);}
   if(nose&&inC)vmax=Math.min(vmax,nose*.985);
-  const cap=race.cap;let a;if(vmax>this.v)a=Math.min(cap.acc(this.v)*(car&&gapA<30?1.06:1),(vmax-this.v)*5);else a=Math.max(-cap.brk(this.v)*(this.slide>.5?.86:1.05),(vmax-this.v)*7);if(!race.live)a=-this.v*4;
+  // nitro down the straights: to pull a pass, to escape one, or just because
+  {const can=race.nitro&&race.live&&this.prog>300&&!inC&&dc>this.v*3&&this.brake===0&&(this.boost?this.nos>0:this.nos>.35)&&(this.useN||car&&gapA<35||back&&gapB<14);this.boost=can?1:0;this.nos=clamp(this.nos+(can?-dt/4.5:dt/40),0,1);this.nosK=damp(this.nosK,this.boost,9,dt)}
+  if(this.nosK>.1&&!car)vmax*=1+.05*this.nosK;
+  const cap=race.cap;let a;if(vmax>this.v)a=Math.min(cap.acc(this.v)*(car&&gapA<30?1.06:1)*(1+.32*this.nosK),(vmax-this.v)*5);else a=Math.max(-cap.brk(this.v)*(this.slide>.5?.86:1.05),(vmax-this.v)*7);if(!race.live)a=-this.v*4;
   this.v=Math.max(0,this.v+a*dt+this.dv);this.dv=0;this.brake=a<-3?1:0;this.ax=a;
   const run=inC?-side*(Math.max(0,over)*.35+this.cost*38):0,ex=this.err&&inC?Math.min(1.6,(side>0?q.wr:q.wl)-q.hw-.4):0,rl=r+.15;let tgt=clamp(q.line+this.off,-rl,rl)+run;if(lo>hi)tgt=(lo+hi)/2;else tgt=clamp(tgt,lo,hi);tgt=clamp(tgt,-rl-(side>0?ex:0),rl+(side<0?ex:0));
   const od=this.d,max=Math.min(3.8,this.v*.12)*dt;this.d+=clamp((tgt-this.d)*Math.min(1,dt*3.2),-max,max)+this.vd*dt;this.vd*=1-Math.min(1,dt*3);this.d=clamp(this.d,-q.wr+w/2,q.wl-w/2);this.dd=dt>0?(this.d-od)/dt:0;

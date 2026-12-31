@@ -83,3 +83,21 @@ export class PaintProbe{
  step(scene,p,hide,mats,all){const r=this.r,c=this.c;c.position.copy(p);c.updateMatrixWorld();if(c.coordinateSystem!==r.coordinateSystem){c.coordinateSystem=r.coordinateSystem;c.updateCoordinateSystem()}const vis=hide.map(o=>o&&o.visible);hide.forEach(o=>o&&(o.visible=false));const sa=r.shadowMap.autoUpdate,tm=r.toneMapping;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;for(let k=0;k<(all?6:1);k++){r.setRenderTarget(this.rt,this.i);r.clear();r.render(scene,c.children[this.i]);this.i=(this.i+1)%6}hide.forEach((o,i)=>o&&(o.visible=vis[i]));if(this.i===0){const o=this.env;this.env=this.pm.fromCubemap(this.rt.texture);for(const m of mats)m.envMap=this.env.texture;o?.dispose()}r.setRenderTarget(null);r.shadowMap.autoUpdate=sa;r.toneMapping=tm}
  dispose(){this.rt.dispose();this.env?.dispose();this.pm.dispose()}
 }
+// Exhaust flames: blue under nitro, a short orange flash when unburnt fuel catches on the overrun.
+let flG;
+export class Flames{
+ constructor(body,at,k=1){this.u={uT:{value:0},uK:{value:0},uC:{value:0},uN:{value:1}};if(!flG){const p=[];for(let i=0;i<=14;i++){const t=i/14;p.push(new THREE.Vector2(Math.max(.0005,.052*Math.pow(1-t,.75)*(1+.9*t)),t))}flG=new THREE.LatheGeometry(p,16);flG.rotateX(-Math.PI/2)}const m=new THREE.ShaderMaterial({uniforms:this.u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexShader:`uniform float uT,uK;varying float vZ;varying vec3 vN,vV;void main(){vec3 p=position;vZ=-p.z;p.xy*=1.+.16*sin(vZ*13.-uT*70.)*vZ;p.x+=sin(uT*57.+vZ*6.)*.012*vZ;p.z*=uK*(.75+.16*sin(uT*83.)+.09*sin(uT*131.));vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}`,fragmentShader:`uniform float uC,uK,uN;varying float vZ;varying vec3 vN,vV;void main(){float e=abs(dot(normalize(vN),normalize(vV)));float a=pow(e,1.6)*pow(1.-vZ,1.3)*smoothstep(0.,.05,vZ+.03);vec3 cold=mix(vec3(.75,.92,1.),vec3(.06,.28,1.),smoothstep(.05,.7,vZ)),hot=mix(vec3(1.,.85,.5),vec3(1.,.25,.03),smoothstep(0.,.6,vZ));gl_FragColor=vec4(mix(cold,hot,uC)*a*(4.+3.*uN)*min(1.,uK*3.),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});this.g=new THREE.Group();this.g.userData.solo=true;this.g.visible=false;for(const p of at){const f=new THREE.Mesh(flG,m);f.position.set(...p);f.scale.set(k,k,k);f.frustumCulled=false;f.renderOrder=30;this.g.add(f)}body.add(this.g);this.m=m;this.pop=0}
+ // n: nitro 0..1
+ update(dt,n,night){this.pop=Math.max(0,this.pop-dt*11);const k=Math.max(n*1.05,this.pop*.62);this.g.visible=k>.02;if(!this.g.visible)return;this.u.uT.value+=dt;this.u.uK.value=k;this.u.uC.value=n>this.pop*.6?0:1;this.u.uN.value=night}
+}
+// What the car's mirrors see: a small rear view, refreshed every other frame.
+export class RearView{
+ constructor(r,w){this.r=r;this.rt=new THREE.WebGLRenderTarget(w,w*.34|0,{type:THREE.HalfFloatType,generateMipmaps:false});this.cam=new THREE.PerspectiveCamera(24,1/.34,.5,900);this.n=0}
+ // each mirror shows its own part of the picture, reversed the way glass reverses it
+ fit(list){for(const[k,m]of list){const g=m.geometry=m.geometry.clone(),p=g.attributes.position;g.computeBoundingBox();const b=g.boundingBox,uv=new Float32Array(p.count*2),[u0,u1,v0,v1]=k==='C'?[.14,.86,.12,.95]:k==='L'?[.60,1,.02,.9]:[0,.40,.02,.9];for(let i=0;i<p.count;i++){uv[i*2]=u0+(u1-u0)*(p.getX(i)-b.min.x)/(b.max.x-b.min.x);uv[i*2+1]=v0+(v1-v0)*(p.getY(i)-b.min.y)/(b.max.y-b.min.y)}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.material=new THREE.MeshBasicMaterial({map:this.rt.texture,color:0xd8dee2});m.userData.view=true}}
+ render(scene,car,hide){if(this.n++&1)return;const c=this.cam,s=Math.sin(car.yaw),k=Math.cos(car.yaw);c.position.set(car.x-s*1.9,car.y+1.12,car.z-k*1.9);c.up.set(0,1,0);const t=Math.tan(car.slopeP||0);c.lookAt(car.x-s*30,car.y+.55+t*28,car.z-k*30);c.updateMatrixWorld();const vis=hide.map(o=>o&&o.visible);hide.forEach(o=>o&&(o.visible=false));const r=this.r,sa=r.shadowMap.autoUpdate,tm=r.toneMapping;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(this.rt);r.clear();r.render(scene,c);r.setRenderTarget(null);r.shadowMap.autoUpdate=sa;r.toneMapping=tm;hide.forEach((o,i)=>o&&(o.visible=vis[i]))}
+ dispose(){this.rt.dispose()}
+}

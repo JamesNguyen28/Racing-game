@@ -1,15 +1,15 @@
 // Vehicle data. Units SI. All vehicles are original designs.
 const tq=(p,peakRpm,max)=>[[0,.45*p],[.35*max,.78*p],[.6*max,.96*p],[peakRpm,p],[max*.93,.93*p],[max,.8*p]];
 export const VEHICLES={
- gt:{id:'gt',name:'Corvane GT-R3',cls:'GT coupé',kind:'car',power:'560 hp',blurb:'Forgiving balance, ABS and strong brakes. The best place to start.',
-  m:1310,Iz:2050,wb:2.68,cgf:.52,cgh:.44,track:1.84,R:.362,tw:.3,len:4.2,wid:2.1,torque:tq(560,6200,8600),idle:1300,max:8600,gears:[3.05,2.2,1.71,1.4,1.18,1.0],fd:3.72,drive:'r',awd:0,
-  cda:.98,clf:1.45,clr:1.85,mu:1.5,brake:1,bb:.575,steer:.42,shift:.06,colors:['#c20e14','#f4f4f0','#0f4c9c','#f2b705','#1f2326','#0d7a5f']},
+ gt:{id:'gt',name:'Corvane Halcyon GT',cls:'Rear-engined GT',kind:'car',power:'565 hp',blurb:'The engine sits over the rear wheels: huge traction out of corners, and a tail that swings if you lift mid-bend.',
+  m:1290,Iz:1960,wb:2.62,cgf:.595,cgh:.42,track:1.70,R:.355,tw:.3,len:4.55,wid:2.04,torque:tq(500,6900,9200),idle:1200,max:9200,gears:[3.1,2.25,1.75,1.43,1.2,1.02],fd:3.86,drive:'r',awd:0,rg:1.07,tract:.64,
+  cda:.98,clf:1.25,clr:2.05,mu:1.5,brake:1,bb:.64,steer:.42,shift:.06,colors:['#c20e14','#f4f4f0','#0f4c9c','#f2b705','#1f2326','#0d7a5f']},
  proto:{id:'proto',name:'Aubrac LM-H',cls:'Le Mans prototype',kind:'car',power:'680 hp',blurb:'Hybrid front axle and huge downforce. Grip keeps growing the faster you go.',
-  m:1060,Iz:1750,wb:2.96,cgf:.49,cgh:.36,track:1.88,R:.362,tw:.34,len:4.75,wid:2.14,torque:tq(640,6400,8800),idle:1500,max:8800,gears:[2.9,2.15,1.7,1.38,1.15,.97,.84],fd:3.55,drive:'r',awd:.22,
-  cda:.86,clf:2.0,clr:2.35,mu:1.62,brake:1.15,bb:.55,steer:.36,shift:.04,colors:['#f4f4f0','#c20e14','#0f4c9c','#14181b','#e5772b','#5b7f2b']},
+  m:1060,Iz:1750,wb:2.96,cgf:.49,cgh:.36,track:1.70,R:.355,tw:.32,len:4.75,wid:2.04,torque:tq(640,6400,8800),idle:1500,max:8800,gears:[2.9,2.15,1.7,1.38,1.15,.97,.84],fd:3.55,drive:'r',awd:.22,
+  cda:.86,clf:2.0,clr:2.35,mu:1.62,brake:1.15,bb:.70,steer:.36,shift:.04,colors:['#f4f4f0','#c20e14','#0f4c9c','#14181b','#e5772b','#5b7f2b']},
  formula:{id:'formula',name:'Vélan F-01',cls:'Single-seater',kind:'car',power:'820 hp',blurb:'Savage acceleration and braking. Cold or wet tyres will punish you.',
   m:760,Iz:1050,wb:3.4,cgf:.455,cgh:.3,track:1.6,R:.36,tw:.36,len:5.4,wid:2.0,torque:tq(560,9500,12500),idle:3500,max:12500,gears:[2.95,2.25,1.82,1.5,1.27,1.1,.96,.86],fd:4.25,drive:'r',awd:0,
-  cda:1.12,clf:2.55,clr:2.9,mu:1.72,brake:1.4,bb:.555,steer:.34,shift:.03,colors:['#e5772b','#0f4c9c','#c20e14','#f4f4f0','#0d7a5f','#14181b']},
+  cda:1.12,clf:2.55,clr:2.9,mu:1.72,brake:1.4,bb:.69,steer:.34,shift:.03,colors:['#e5772b','#0f4c9c','#c20e14','#f4f4f0','#0d7a5f','#14181b']},
  bike:{id:'bike',name:'Kestrel RR 1000',cls:'Superbike',kind:'bike',power:'225 hp',blurb:'Lean to 60°, fight wheelies, brake early. The rider falls if you ask too much.',
   m:255,wb:1.44,cgh:.62,cgf:.5,R:.32,tw:.2,len:2.1,wid:.75,track:.4,torque:tq(118,11500,14500),idle:1500,max:14500,gears:[2.6,2.05,1.72,1.48,1.3,1.18],fd:4.9,
   cda:.5,clf:.05,clr:.03,mu:1.52,colors:['#c20e14','#0f4c9c','#f2b705','#14181b','#0d7a5f','#f4f4f0']}};

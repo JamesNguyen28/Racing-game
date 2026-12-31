@@ -3,3 +3,4 @@ dist
 dist-solo
 .DS_Store
 .vercel
+__pycache__

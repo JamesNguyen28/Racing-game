@@ -5,7 +5,7 @@ const curve=r=>Math.sin(1.5*Math.atan(PEAK*r));
 export const tempGrip=(T,c)=>{const e=Math.abs(T-c.opt)/c.win;return e<.6?1:Math.max(.72,1-.13*(e-.6)**1.5)};
 const newTyre=(T)=>({Ts:T,Tc:T,wear:0,w:0,Fz:3000,slip:0,sr:0,sa:0,sat:0,grip:1,Fx:0,Fy:0,surf:0});
 class Vehicle{
- constructor(spec,track,cond,assist){this.spec=spec;this.T=track;this.C=cond;this.as=assist;this.setTyre('medium');this.damage=0;this.odo=0;this.warm=0;this.reset(0,0)}
+ constructor(spec,track,cond,assist){this.spec=spec;this.T=track;this.C=cond;this.as=assist;this.setTyre('medium');this.nos=1;this.nosOn=0;this.nosK=0;this.damage=0;this.odo=0;this.warm=0;this.reset(0,0)}
  setTyre(id){this.tyre=id;this.cp=COMPOUNDS[id];const t=lerp(this.C.air,this.cp.opt,.72);this.w=[0,1,2,3].map(()=>newTyre(t))}
  surfaceAt(q,d){const a=Math.abs(d);if(a<q.hw+(this.T.def.city?.4:1.15))return a>q.hw-.1?1:0;// 0 road,1 kerb,2 grass,3 gravel
   if(this.T.def.city)return 1;const out=-Math.sign(q.k)===Math.sign(d);return out&&Math.abs(q.k)>.0045&&a>q.hw+4?3:2}
@@ -20,6 +20,8 @@ class Vehicle{
   const amb=lerp(c.air,c.track,.45),cool=(.018+.0011*v)*(1+wet*.75)*(t.surf===2?1.4:1)*(c.snowD>.2?1.25:1);
   t.Ts+=dt*((power*k*this.hk+load*v*.0105*k)/this.hc-(t.Ts-amb)*cool-(t.Ts-t.Tc)*.3);t.Tc+=dt*((t.Ts-t.Tc)*.045-(t.Tc-amb)*.0012);t.Ts=clamp(t.Ts,-20,240);
   const over=Math.max(0,t.Ts-this.cp.opt-this.cp.win)*.03,dry=(this.tyre==='wet'||this.tyre==='inter'||this.tyre==='snow')&&wet<.12&&c.snowD<.1?2.2:1;t.wear=Math.min(1,t.wear+dt*this.as.wear*this.cp.wear*dry*(power*k*1.1e-8*(1+over)+v*2e-7))}
+ // Nitro: a full bottle lasts 4.5 s. It refills slowly on the move, faster in another car's slipstream.
+ nitro(dt,inp,v){const on=this.as.nitro&&inp.nos&&inp.thr>.25&&this.gear>0&&!inp.hold&&!this.crashed&&(this.nosOn?this.nos>0:this.nos>.08);this.nosOn=on?1:0;this.nos=clamp(this.nos+(on?-dt/4.5:v>8?dt/40*(1+1.6*(this.draft||0)):0),0,1);this.nosK=damp(this.nosK,this.nosOn,on?10:7,dt);return this.nosK}
  torqueAt(r){const s=this.spec;return r>s.max?0:table(s.torque,r)}
  autoshift(dt,drvV){const s=this.spec;this.shiftT=Math.max(0,this.shiftT-dt);this.shiftCd=Math.max(0,(this.shiftCd||0)-dt);if(!this.as.auto||this.shiftT>0)return;
   const g=this.gear;if(g>0&&this.rpm>s.max*.965&&g<s.gears.length&&this.shiftCd<=0&&this.vx>4)this.shift(1);
@@ -51,7 +53,7 @@ export class Car extends Vehicle{
   const wr=(W[2].w+W[3].w)/2;this.autoshift(dt,Math.max(wr*s.R*.35+Math.max(0,this.vx)*.65,0));
   const gr=this.gear===-1?-3.2*s.fd:s.gears[this.gear-1]*s.fd;let er=Math.abs(wr*gr)*9.549;const launch=this.gear<=1&&this.gear!==0&&er<s.max*.5;
   const want=launch?Math.max(er,lerp(s.idle,s.max*.5,thr)):Math.max(er,s.idle*.8);this.rpm=damp(this.rpm,want+(this.shiftT>0?-400:0),launch?9:28,dt);
-  let Te=0;if(this.shiftT<=0&&!inp.hold){Te=this.torqueAt(this.rpm)*thr*(1-.25*this.damage);if(er>s.max)Te=-60;else if(thr<.05&&er>s.idle*1.2)Te=-.16*table(s.torque,s.max*.6)*er/s.max}
+  const nk=this.nitro(dt,inp,v);let Te=0;if(this.shiftT<=0&&!inp.hold){Te=this.torqueAt(this.rpm)*thr*(1-.25*this.damage)*(1+.6*nk);if(er>s.max)Te=-60;else if(thr<.05&&er>s.idle*1.2)Te=-.16*table(s.torque,s.max*.6)*er/s.max}
   if(inp.hold)this.rpm=damp(this.rpm,lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr,6,dt);
   let Tw=Te*gr*.92;// traction control
   this.tcOn=0;if(as.tc&&Te>0){const sl=Math.max(W[2].sr,W[3].sr)*Math.sign(gr);const l=lerp(1.9,1.0,as.tc);if(sl>l){const cut=clamp(1-(sl-l)*2.2,.04,1);Tw*=cut;this.tcOn=1}const beta=Math.abs(Math.atan2(this.vy,Math.max(3,Math.abs(this.vx))));if(as.esc&&beta>.1)Tw*=clamp(1-(beta-.1)*3.5*as.esc,.15,1)}
@@ -62,7 +64,7 @@ export class Car extends Vehicle{
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);this.kerb=0;
   for(let i=0;i<4;i++){
    const w=W[i],f=i<2,lx=f?a:-b,ly=(i%2?-1:1)*s.track/2;// body frame: x fwd, y left
-   const wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly;const d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;const mu=this.mu(w,q,d,v);muS+=mu*w.Fz;
+   const wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly;const d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;const mu=this.mu(w,q,d,v)*(f?1:s.rg||1);muS+=mu*w.Fz;
    if(w.surf>1)this.off++;if(w.surf===1&&!T.def.city||w.surf===1&&Math.abs(d)<q.hw+.5)this.kerb++;
    let ux=this.vx-this.r*ly,uy=this.vy+this.r*lx;if(f){const t=ux*cd+uy*sd;uy=-ux*sd+uy*cd;ux=t}
    const av=Math.abs(ux),loadS=1-.05*(w.Fz/(m*G/4)-1);// load sensitivity
@@ -122,7 +124,7 @@ export class Bike extends Vehicle{
   // --- longitudinal
   this.autoshift(dt,v);if(this.gear<1)this.gear=1;const gr=s.gears[this.gear-1]*s.fd,er=v/s.R*gr*9.549,launch=this.gear===1&&er<s.max*.5;
   this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.6,inp.thr):launch?Math.max(er,lerp(s.idle,s.max*.55,inp.thr)):Math.max(er*(1+Math.max(0,this.slide)*.12),s.idle),launch?9:28,dt);
-  let Fe=0;if(this.shiftT<=0&&!inp.hold&&er<s.max*1.01)Fe=this.torqueAt(this.rpm)*inp.thr*gr*.92/s.R;if(inp.thr<.05&&v>4)Fe-=.1*m*g*er/s.max;
+  const nk=this.nitro(dt,inp,v);let Fe=0;if(this.shiftT<=0&&!inp.hold&&er<s.max*1.01)Fe=this.torqueAt(this.rpm)*inp.thr*gr*.92/s.R*(1+.45*nk);if(inp.thr<.05&&v>4)Fe-=.1*m*g*er/s.max;
   const drag=.6*v*v*s.cda*(1-.3*(this.draft||0))+.015*m*G*Math.min(1,v)+(this.off?(W[0].surf===3?.34:.09)*m*G*Math.min(1,v/3):0);
   const latU=Math.max(Math.abs(this.ay),Math.abs(g*Math.tan(clamp(this.lean,-1.2,1.2)))*(as.steer?1.04:.9))/Math.max(.5,muA*g),room=Math.sqrt(Math.max(.03,1-Math.min(1,latU)**2));
   const tract=mr*g*m*.98*room,wheelie=m*g*(s.wb*.5)/s.cgh*1.0;let a=Fe;
@@ -164,4 +166,4 @@ export function capability(spec,mu){const s=spec,m=s.m,bike=s.kind==='bike',A=.6
  function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R)}return b}
  for(let v=0;v<=110;v+=2)pw.push(force(v)/m-.6*s.cda*v*v/m);
  const N=v=>M*(G+A*v*v)*Math.max(.6,1-.05*A*v*v/G);
- return{top:Math.min(top,100),lat:v=>N(v)*(bike?.95:.9),brk:v=>Math.min(N(v)*.9,bike?10.6:99)+.6*s.cda*v*v/m,acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:.58))}}}
+ return{top:Math.min(top,100),lat:v=>N(v)*(bike?.95:.9),brk:v=>Math.min(N(v)*.9,bike?10.6:99)+.6*s.cda*v*v/m,acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58))}}}
