@@ -4,6 +4,7 @@ export const TRACKS={
  monaco:{id:'monaco',title:'Monaco',sub:'Circuit de Monaco',place:'Monte Carlo',kind:'City',lat:43.73,city:true,runoff:.9,extra:1.2,laps:3,temps:[[14,24,18,10],7],desc:'3.3 km between the barriers. Climb to Casino, dive through the hairpin, flat through the tunnel.'},
  hanoi:{id:'hanoi',title:'Hà Nội',sub:'Hanoi Street Circuit',place:'Mỹ Đình, Nam Từ Liêm',kind:'City',lat:21.02,city:true,runoff:1.6,extra:3.5,laps:3,temps:[[24,32,26,17],7],desc:'5.6 km around Mỹ Đình. A 1.5 km flat-out blast into a hairpin, then fast esses home.'},
  lemans:{id:'lemans',title:'Le Mans',sub:'Circuit de la Sarthe',place:'Le Mans',kind:'Circuit',lat:47.94,city:false,runoff:7,extra:17,laps:1,temps:[[12,22,14,5],9],desc:'13.6 km of closed public road and permanent track. Top speed matters more here than anywhere.'},
+ pass:{id:'pass',title:'Đèo Mây',sub:'Đèo Mây, the Cloud Pass',place:'Northern highlands',kind:'Mountain',lat:22.8,city:false,mt:true,night:21.5,runoff:1.1,extra:2.2,laps:3,temps:[[14,21,15,8],8],desc:'4.3 km of invented mountain road, made for drifting. Climb to the summit, then link six hairpins down through the lanterns.'},
  spa:{id:'spa',title:'Spa',sub:'Circuit de Spa-Francorchamps',place:'Stavelot, Ardennes',kind:'Circuit',lat:50.44,city:false,runoff:9,extra:19,laps:2,temps:[[10,19,11,2],8],desc:'7 km and 105 m of climb through the Ardennes forest. It can rain on half the lap.'}};
 const R=(i,n)=>((i%n)+n)%n;
 export class Track{
@@ -17,7 +18,7 @@ export class Track{
   for(let i=0;i<n;i++){const a=R(i-1,n),b=R(i+1,n);// + = left. heading psi=atan2(tx,tz) grows to the left
    this.k[i]=Math.asin(clamp(this.tx[b]*this.tz[a]-this.tz[b]*this.tx[a],-1,1))/(2*ds);this.kv[i]=(this.slope[b]-this.slope[a])/(2*ds)}
   this.k=this.blur(this.k,2);this.kv=this.blur(this.kv,3);
-  const bk=this.blur(this.k,5);for(let i=0;i<n;i++)this.bank[i]=clamp(bk[i]*(def.city?2.2:4.5),-.055,.055);
+  const bk=this.blur(this.k,5);for(let i=0;i<n;i++)this.bank[i]=clamp(bk[i]*(def.city?2.2:def.mt?3.2:4.5),-.055,.055);
   this.buildHash();this.walls();this.racingLine();
   const c=data.corners;this.corners=c.map(([m,nm])=>({s:m*L,name:nm}));this.sectors=[L/3,2*L/3];
   this.bends();

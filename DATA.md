@@ -54,3 +54,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+Đèo Mây (`src/data/pass.json`) is invented for this game and uses no map data. `tools/pass_layout.mjs` generates it.

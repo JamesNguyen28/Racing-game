@@ -7,8 +7,8 @@ const newTyre=(T)=>({Ts:T,Tc:T,wear:0,w:0,Fz:3000,slip:0,sr:0,sa:0,sat:0,grip:1,
 class Vehicle{
  constructor(spec,track,cond,assist){this.spec=spec;this.T=track;this.C=cond;this.as=assist;this.setTyre('medium');this.nos=1;this.nosOn=0;this.nosK=0;this.damage=0;this.odo=0;this.warm=0;this.reset(0,0)}
  setTyre(id){this.tyre=id;this.cp=COMPOUNDS[id];const t=lerp(this.C.air,this.cp.opt,.72);this.w=[0,1,2,3].map(()=>newTyre(t))}
- surfaceAt(q,d){const a=Math.abs(d);if(a<q.hw+(this.T.def.city?.4:1.15))return a>q.hw-.1?1:0;// 0 road,1 kerb,2 grass,3 gravel
-  if(this.T.def.city)return 1;const out=-Math.sign(q.k)===Math.sign(d);return out&&Math.abs(q.k)>.0045&&a>q.hw+4?3:2}
+ surfaceAt(q,d){const a=Math.abs(d);if(a<q.hw+(this.T.def.city||this.T.def.mt?.4:1.15))return a>q.hw-.1?1:0;// 0 road,1 kerb,2 grass,3 gravel
+  if(this.T.def.city||this.T.def.mt)return 1;const out=-Math.sign(q.k)===Math.sign(d);return out&&Math.abs(q.k)>.0045&&a>q.hw+4?3:2}
  // shared: friction at a contact patch
  mu(t,q,d,v){const s=this.surfaceAt(q,d),c=this.C;let g=this.cp.mu*tempGrip(t.Ts*.55+t.Tc*.45,this.cp)*(1-.24*smooth(.35,1,t.wear));
   const w=c.waterAt(q.s,d,q.line);t.water=this.inTunnel(q.s)?0:w;
@@ -66,7 +66,7 @@ export class Car extends Vehicle{
   for(let i=0;i<4;i++){
    const w=W[i],f=i<2,lx=f?a:-b,ly=(i%2?-1:1)*s.track/2;// body frame: x fwd, y left
    const wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly;const d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;const mu=this.mu(w,q,d,v)*(f?1:s.rg||1);muS+=mu*w.Fz;
-   if(w.surf>1)this.off++;if(w.surf===1&&!T.def.city||w.surf===1&&Math.abs(d)<q.hw+.5)this.kerb++;
+   if(w.surf>1)this.off++;if(w.surf===1&&!T.def.city&&!T.def.mt||w.surf===1&&Math.abs(d)<q.hw+.5)this.kerb++;
    let ux=this.vx-this.r*ly,uy=this.vy+this.r*lx;if(f){const t=ux*cd+uy*sd;uy=-ux*sd+uy*cd;ux=t}
    const av=Math.abs(ux),loadS=1-.05*(w.Fz/(m*G/4)-1);// load sensitivity
    const pk=.095*(w.surf>1?2.2:C.snowD>.2?1.9:1),pa=.125*(w.surf>1?1.8:C.snowD>.2?1.7:1);const den=Math.max(av,2.6);
@@ -108,7 +108,7 @@ export class Car extends Vehicle{
   this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,18,dt);const st=this.sst,hb=inp.hb?1:0;
   const comp=this.comp=clamp(1+q.kv*v0*v0/G,.4,2),dyn=.6*v0*v0,dmg=1-.35*this.damage,down=dyn*(s.clf+s.clr)*dmg*(1-.12*(this.draft||0)),N=m*G*comp+down;
   // grip under each wheel
-  let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.3}else if(w.surf===1&&(!T.def.city||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
+  let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.3}else if(w.surf===1&&(!T.def.city&&!T.def.mt||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
   const cap=mu*ARC*(m*G*comp+down*.92)/m;
   // engine and brakes
   const rs=this.dA?1+Math.min(.45,Math.abs(this.dA)*.7)*thr:1;this.autoshift(dt,Math.max(0,this.vx)*rs);const gr=this.gear===-1?3.2*s.fd:s.gears[this.gear-1]*s.fd,er=v0/s.R*gr*9.549,launch=this.gear<=1&&er<s.max*.5;

@@ -1,6 +1,6 @@
 # Wetline Racing
 
-A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans and Spa, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
+A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans, Spa and Đèo Mây, an invented mountain pass built for drifting, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
 
 ## Run it
 
@@ -57,6 +57,7 @@ Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
 - **Handling** has two modes in the Race tab. **Arcade** (the default) has more grip and quicker steering, and cannot spin. **Simulation** is the full tyre model with Casual, Sport and Pro aids. Each keeps its own lap records and ghosts.
 - **Drifting** (Arcade): above 40 km/h, steer and press the handbrake. Steering then sets the angle and the line; steer the other way or lift off to straighten up. Braking and accelerating together while steering also starts a slide. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
+- **Đèo Mây** is a 4.3 km mountain road: a climb to the summit, then six linked hairpins down past lanterns and timber houses. Choosing it sets the time to 21:30; change it in the Conditions tab. In Arcade, the best drift score for one lap is saved for each track and vehicle.
 - **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
 - **Nitro** gives up to 60% more power for 4.5 seconds from a full bottle. It refills slowly as you drive, faster in a slipstream. Rivals use it on the straights too. Turn it off in the Race tab; lap records are kept separately with it on and off.
 - **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
