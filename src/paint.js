@@ -13,6 +13,8 @@ vec4 wetAt(vec3 p,vec3 n,float px){vec3 a=abs(n);float den=.30+.62*uWet;vec2 q;v
  vec3 b=bead(q,.052,px,den*.8)+bead(q+3.1,.027,px,den)*.9+bead(q+7.7,.014,px,den)*.8;vec2 g=mix(b.xy,s.xy*1.1,step(.05,s.z));float m=min(1.,max(b.z,s.z));return a.y>.62?vec4(g.x,0.,g.y,m):a.x>a.z?vec4(0.,g.y,g.x,m):vec4(g.x,g.y,0.,m);}
 `;
 function patch(m,{lacquer,wet}){if(m._wl)return m;m._wl=1;const f=m.onBeforeCompile,ck=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{f?.call(m,s,r);
+  // if the lighting ever comes out invalid, show the plain colour, never a black panel
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','if(any(equal(floatBitsToUint(outgoingLight)&uvec3(0x7f800000u),uvec3(0x7f800000u))))outgoingLight=diffuseColor.rgb*.5;\n#include <opaque_fragment>');
   if(lacquer)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',THREE.ShaderChunk.lights_physical_fragment.replace('material.clearcoatF0 = vec3( 0.04 );','material.clearcoatF0 = vec3( 0.12 );'));
   if(wet){Object.assign(s.uniforms,W);s.vertexShader='uniform mat4 uCI;varying vec3 vCP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCP=(uCI*modelMatrix*vec4(transformed,1.)).xyz;');
    s.fragmentShader=HEAD+s.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>',`#include <clearcoat_normal_fragment_maps>

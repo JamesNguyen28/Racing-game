@@ -82,7 +82,7 @@ Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt
 
 The game lowers its resolution, then its heaviest effects, when a device cannot keep up.
 
-Motion blur has its own switch in Settings.
+Motion blur has its own switch in Settings. Phones and tablets leave out motion blur and live paint reflections at every setting; the paint reflects the sky there instead.
 
 ## How it stays fast
 
