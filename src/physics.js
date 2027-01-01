@@ -97,7 +97,7 @@ class Vehicle{
    const wv=V/s.R*(f?1:rs)*(1+(f?0:Math.min(2,spin)*(launch?1:0)));w.w=damp(w.w,wv,30,dt);this.rot[i]=(this.rot[i]+w.w*dt)%(Math.PI*2);if(!bike||i===0||i===2)this.heat(w,scr*(.009*u*u+.015*brk*.5+(f?0:A*.03)),v0,dt,w.Fz*.001)}
   this.speed=Math.abs(V);const vb=this.speed;
   if(bike){const wh=clamp(al/G*.30,0,.26)*(this.gear<4?1:.35)*(thr>.5?1:0)+(nk>.3?.10:0),nd=clamp(-al/G*.10,0,.16);this.pitch=damp(this.pitch,nd-wh*(1-Math.min(1,Math.abs(this.lean))),6,dt);this.slide=D?A*1.6:0;this.front=0;this.body=damp(this.body,clamp(this.lean*1.15+st*.3,-1,1),9,dt);this.roll=0}
-  else{this.pitch=damp(this.pitch,clamp(-this.ax*.0030,-.05,.045)*((s.base||s.id)==='gt'?1:.45),9,dt);this.roll=damp(this.roll,clamp(this.ay*.0036,-.085,.085)*((s.base||s.id)==='gt'?1:.35),9,dt)}
+  else{this.pitch=damp(this.pitch,clamp(-this.ax*.0030,-.05,.045)*(/gt|halvard/.test(s.base||s.id)?1:/hyper|tarrano/.test(s.base||s.id)?.7:.45),9,dt);this.roll=damp(this.roll,clamp(this.ay*.0036,-.085,.085)*((s.base||s.id)==='gt'?1:.35),9,dt)}
   this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
   const rough=(this.kerb?.5:0)+(this.off?1:0);this.bump=damp(this.bump,rough*(Math.random()-.5)*Math.min(1,v0/20),40,dt);this.y=q.y;const h0=this.hit;this.wall(q,bike?.35:s.wid/2,bike?.8:s.len/2-.25);
   if(!bike&&this.hit>=.02&&this.hit>=h0-.021&&Math.hypot(this.vx,this.vy)<vb*.999){// glance off barriers: keep most of the speed and follow the wall

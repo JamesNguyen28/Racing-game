@@ -6,7 +6,7 @@ import{VEHICLES}from'./specs.js';
 const DB='wetline-garage',cars={};export const isOwn=id=>/^own/.test(id);
 const db=()=>new Promise((ok,no)=>{let r;try{r=indexedDB.open(DB,1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('cars',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(mode,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('cars',mode),q=f(t.objectStore('cars'));t.oncomplete=()=>{ok(q?.result);d.close()};t.onerror=t.onabort=()=>{no(t.error);d.close()}})};
-const BASE={gt:['GT car','Rear-engined GT'],proto:['Prototype','Le Mans prototype'],formula:['Single-seater','Single-seater'],hyper:['Hybrid supercar','Hybrid supercar']};export const BASES=BASE;
+const BASE={gt:['GT car','Rear-engined GT'],proto:['Prototype','Le Mans prototype'],formula:['Single-seater','Single-seater'],halvard:['Front GT','Front-engined GT'],hyper:['Hybrid supercar','Hybrid supercar']};export const BASES=BASE;
 function register(c){const b=VEHICLES[c.base]||VEHICLES.gt,m=c.fit||{};VEHICLES[c.id]={...b,...m,id:c.id,base:b.id,own:1,name:c.name,cls:'My car',blurb:`Your own model. It drives like the ${b.name}.`,colors:b.colors}}
 export async function loadGarage(){try{for(const c of await tx('readonly',s=>s.getAll())||[]){cars[c.id]=c;register(c)}}catch{}return Object.keys(cars)}
 export async function addCar(file){let buf=await file.arrayBuffer(),name=file.name.replace(/\.[^.]+$/,'');const h=new Uint8Array(buf,0,4);

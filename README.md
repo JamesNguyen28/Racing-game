@@ -1,6 +1,6 @@
 # Wetline Racing
 
-A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on 13 circuits: Monaco, Hanoi, Le Mans, Spa and nine invented ones built around the handling modes, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
+A 3D motorsport simulator for the browser: two GT racers (rear- and front-engined), a hybrid supercar, a Le Mans prototype, a single-seater and a superbike on 13 circuits: Monaco, Hanoi, Le Mans, Spa and nine invented ones built around the handling modes, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
 
 ## Run it
 
@@ -137,13 +137,14 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/crowd.js` | Spectators: instanced models in three levels of detail, far cards drawn from the same models, clothing and animation shaders |
 | `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
 | `src/closed.js` | Halcyon GT and Aubrac prototype: materials, liveries, cockpit, arms |
-| `tools/car/` | The modelling scripts for the vehicles (Python with Blender's `bpy`). `build.py` makes the GT and prototype, `f1.py` the single-seater, `moto.py` the superbike, `bake.mjs` packs them. `people.py` models the spectators |
+| `tools/car/` | The modelling scripts for the vehicles (Python with Blender's `bpy`). `build.py` makes the four closed cars (`more.py` holds the Tarrano and Halvard), `pack.mjs` compresses models for `src/wlm.js`, `f1.py` the single-seater, `moto.py` the superbike, `bake.mjs` packs them. `people.py` models the spectators |
 | `src/shared.js` | Noise, shared shader uniforms, scratch pools |
 | `src/bake.js` | Height map, light baking, occlusion culling |
 | `src/sheet.js` | Trim sheet painter |
 | `src/fleet.js` | Instanced rivals and wheels, far car bodies |
 | `src/open.js` | Single-seater and superbike: materials, liveries, cockpit, rider |
 | `src/vehicles.js` | Builds each vehicle, wheels |
+| `src/wlm.js` | Unpacks the compressed models |
 | `src/xp.js` | Experimental graphics: bounced light, contact shadows, road reflections, temporal anti-aliasing, lens |
 | `src/pads.js` | Nitro strips: where they go and how they look |
 | `src/paint.js` | Gloss paint and rain drops |

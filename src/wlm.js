@@ -1,0 +1,6 @@
+// Undoes tools/car/pack.mjs: byte planes and differences back into an ordinary GLB for the loader.
+const S={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+export function unwlm(u8){const dv=new DataView(u8.buffer,u8.byteOffset),n=dv.getUint32(4,true),js=u8.subarray(8,8+n),g=JSON.parse(new TextDecoder().decode(js)),L=g.buffers[0].byteLength,jl=Math.ceil(n/4)*4,out=new Uint8Array(28+jl+L),o=new DataView(out.buffer);o.setUint32(0,0x46546C67,true);o.setUint32(4,2,true);o.setUint32(8,out.length,true);o.setUint32(12,jl,true);o.setUint32(16,0x4E4F534A,true);out.fill(32,20,20+jl);out.set(js,20);o.setUint32(20+jl,L,true);o.setUint32(24+jl,0x004E4942,true);
+ let p=8+n;for(const a of g.accessors){const c=N[a.type],s=S[a.componentType],v=g.bufferViews[a.bufferView],st=v.byteStride||c*s,k=a.count,idx=a.type==='SCALAR',F=a.componentType===5126,A=new(s===1?Uint8Array:s===2?Uint16Array:Uint32Array)(out.buffer,28+jl+v.byteOffset,(k-1)*st/s+c),w=st/s;
+  for(let q=0;q<c;q++){let pv=0,hi=0;for(let i=0,j=q;i<k;i++,j+=w){let e=0;for(let y=s-1;y>=0;y--)e=e*256+u8[p+y*k+i];if(idx){const x=hi-e;A[j]=x;if(A[j]>=hi)hi=A[j]+1}else{if(F)pv^=e;else pv+=e>>>1^-(e&1);A[j]=pv}}p+=s*k}}
+ return out.buffer}

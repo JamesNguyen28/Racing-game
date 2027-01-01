@@ -1,6 +1,6 @@
 import{clamp,lerp,damp,rng,smooth}from'./util.js';
 // All sound is synthesised: each engine is a looped buffer of combustion pulses, pitched by crank speed.
-const ENG={hyper:[12,.5,262,.36],gt:[6,.62,235,.42],proto:[6,.7,210,.4],formula:[6,.45,320,.3],bike:[4,.5,260,.35]};
+const ENG={tarrano:[12,.5,255,.36],halvard:[6,.55,190,.5],hyper:[12,.5,262,.36],gt:[6,.62,235,.42],proto:[6,.7,210,.4],formula:[6,.45,320,.3],bike:[4,.5,260,.35]};
 export class Audio{
  constructor(){this.vol=.8;this.on=false}
  start(){if(this.ctx){this.ctx.resume?.();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{const c=this.ctx=new A();this.master=c.createGain();this.master.gain.value=0;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;this.master.connect(cp).connect(c.destination);

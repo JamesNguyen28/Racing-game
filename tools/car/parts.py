@@ -1,7 +1,7 @@
 """Everything bolted to the shell: aero, lights, mirrors, running gear, interior."""
 from surf import *
 import body
-from body import PROTO,TZ,xm,ysh,yd,yb,tuck,cw,cy,csec,section,RA,AR,surface_x,drop_y
+from body import NEW,KIND,IZ,IY,PROTO,TZ,xm,ysh,yd,yb,tuck,cw,cy,csec,section,RA,AR,surface_x,drop_y
 def foil(cx,cyy,cz,span,ch,ang,m,camber=.05,th=.11,n=22,bow=0.):
     n=[5,9,22][body.DET]
     """inverted wing with rounded tips"""
@@ -22,13 +22,14 @@ def aero(raw):
         if body.DET>1:P.append(tube([(s*.34,.095,.985),(s*.34,.215,.90)],.006,'Steel',8))
         P.append(plate(rpoly([(.42,.082),(.93,.082),(.90,.185),(.60,.175),(.42,.14)],.02),.01,'Carbon','x',s*(xm(np.array([.6]))[0]+.04)))
     det=body.DET
+    if NEW:import more;P+=more.nose(KIND,det,foil)
     # intake: honeycomb-dark panel, two blades, centre bar
-    P.append(plate(rpoly([(-.62,.09),(.62,.09),(.60,.40),(-.60,.40)],.04),.01,'MeshDark','z',.80 if not PROTO else .84)) if not PROTO else P.append(plate(rpoly([(-.62,.09),(.62,.09),(.60,.33),(-.60,.33)],.04),.01,'MeshDark','z',.86));
-    for y in((.175,.225,.275) if not PROTO else (.18,.23))[:3 if det>1 else 0]:P.append(box(1.02,.008,.045,(0,y,.862+.05*PROTO),'Black',.003))
-    for q in np.linspace(-.42,.42,9 if det>1 else 0):P.append(box(.006,.17-.05*PROTO,.03,(q,.225-.02*PROTO,.85+.05*PROTO),'Black',.002))
-    P.append(foil(0,.148,.905,1.0,.10,.12,'Carbon',.03,.10))
+    if not NEW:P.append(plate(rpoly([(-.62,.09),(.62,.09),(.60,.40),(-.60,.40)],.04),.01,'MeshDark','z',.80 if not PROTO else .84)) if not PROTO else P.append(plate(rpoly([(-.62,.09),(.62,.09),(.60,.33),(-.60,.33)],.04),.01,'MeshDark','z',.86));
+    for y in((.175,.225,.275) if not PROTO else (.18,.23))[:3 if det>1 and not NEW else 0]:P.append(box(1.02,.008,.045,(0,y,.862+.05*PROTO),'Black',.003))
+    for q in np.linspace(-.42,.42,9 if det>1 and not NEW else 0):P.append(box(.006,.17-.05*PROTO,.03,(q,.225-.02*PROTO,.85+.05*PROTO),'Black',.002))
+    if not NEW:P.append(foil(0,.148,.905,1.0,.10,.12,'Carbon',.03,.10))
     # canards on the nose corners
-    for y,l,z0 in((.30,.36,.78),(.425,.30,.72))[:2 if det else 0]:
+    for y,l,z0 in((.30,.36,.78),(.425,.30,.72))[:2 if det and not NEW else 0]:
         zz=np.linspace(z0,z0-l,14);yy=y+np.linspace(0,.085,14)**1.0;xs=surface_x(raw,zz,yy);ok=~np.isnan(xs);zz,yy,xs=zz[ok],yy[ok],xs[ok];w=.075*np.sin(np.linspace(.35,np.pi*.86,len(zz)))**.6
         for d in(0,-.006):
             G=np.stack([np.c_[xs-.02,yy+d,zz],np.c_[xs+w,yy+d+.004,zz],np.c_[xs+w+.004,yy+d+(.018 if d==0 else 0),zz]]);M=Mesh.grid(G,'Carbon');up=1 if d==0 else -1
@@ -52,6 +53,7 @@ def aero(raw):
     if M.N[len(o):2*len(o),2].mean()>0:M.N=-M.N
     A.append(M);q=c+d*(1-.030/l);A.append(plate(q,.01,'MeshDark','z',TZ+.063))
     if PROTO:return A+tail_proto(det)
+    if NEW:return A+more.tail(KIND,det,TZ,foil,face)
     P.append(plate(rpoly([(-.86,.80),(.86,.80),(.885,.72),(.86,.55),(.50,.50),(.42,.60),(-.42,.60),(-.50,.50),(-.86,.55),(-.885,.72)],.03),.012,'Black','z',-3.512))
     P.append(plate(rpoly([(-.40,.775),(.40,.775),(.37,.635),(-.37,.635)],.02),.012,'Paint1','z',-3.524))
     for s in(-1,1):
@@ -92,7 +94,8 @@ def tail_proto(det):
         e=lathe([(0,.040),(.10,.040),(.10,.040),(.105,.0435),(.10,.047),(.10,.047),(0,.048)],'Steel',24);e.rot('y',np.pi/2);e.move((s*.36,.42,TZ+.06));P.append(e);q=lathe([(0,0),(.001,.040)],'Black',20);q.rot('y',np.pi/2);q.move((s*.36,.42,TZ+.035));P.append(q)
     return P
 def lights(raw):
-    P=[];det=body.DET;top=drop_y(raw)
+    P=[];det=body.DET;top=drop_y(raw);global RAW;RAW=raw
+    if NEW:import more;return more.lamps(KIND,top,det)
     if PROTO:
         for q,(z0,l) in enumerate(((.80,.30),(.735,.34),(.67,.36))):
             zs=np.linspace(z0-.035,z0-l*.85,7);xs=.638+.105*q+.006*np.sin(np.linspace(0,3,7));P.append(tube(np.c_[xs,[top(x,z,.5)-.016 for x,z in zip(xs,zs)],zs],.0085,'Head',[3,5,8][det],2).both())
@@ -103,10 +106,17 @@ def lights(raw):
     for x,z in((.60,.765),(.685,.713),(.757,.633),(.808,.553)):
         y=top(x,z,.6);l=lathe([(0,0),(.006,.012),(.010,.0205)],'Head',18);l.rot('y',-np.pi/2);l.move((x,y-.030,z));P.append(l.both());r=lathe([(.0,.021),(.014,.024),(.014,.024),(.012,.029),(0,.029)],'Steel',18);r.rot('y',-np.pi/2);r.move((x,y-.032,z));P.append(r.both())
     return P
+def surface_z(x,y):
+    """frontmost z of the body at (x,y)"""
+    from mathutils.bvhtree import BVHTree;from mathutils import Vector
+    global RAWB
+    if globals().get('RAWB',(0,))[0] is not RAW:RAWB=(RAW,BVHTree.FromPolygons([tuple(v) for v in RAW.V],[tuple(int(k) for k in f) for f in RAW.F]))
+    h=RAWB[1].ray_cast(Vector((x,y,3)),Vector((0,0,-1)));return h[0].z if h[0] else .9
 def mirrors(both=True):
     P=[];m=ellip((1.015,.955,-.74),(.115,.058,.085),'Paint1',3.0);m.cut(m.V[:,2]+.775,'_x');m.drop('_x');P.append(m);P.append(plate(np.c_[1.015+.106*np.sign(np.cos(t:=np.linspace(0,2*np.pi,40,endpoint=False)))*np.abs(np.cos(t))**.66,.955+.052*np.sign(np.sin(t))*np.abs(np.sin(t))**.66],.006,'Black','z',-.772));P.append(plate(np.c_[1.015+.098*np.sign(np.cos(t))*np.abs(np.cos(t))**.66,.955+.046*np.sign(np.sin(t))*np.abs(np.sin(t))**.66],.002,'MirrorL','z',-.7765))
-    MO=(-.10,-.12,.32) if PROTO else (0,0,0);P=[q.move(MO) for q in P]
+    MO=(-.10,-.12,.32) if PROTO else (-.03,-.04,.36) if KIND=='tarrano' else (-.02,.085,-.42) if NEW else (0,0,0);P=[q.move(MO) for q in P]
     if PROTO:P.append(tube([(.56,.56,-.36),(.72,.66,-.39),(.86,.80,-.41)],[.016,.012,.013],'Carbon',10))
+    elif NEW:x,y,z=MO;P.append(tube([(.73,.775+y*.9,-.70+z),(.84+x,.85+y,-.715+z),(.95+x,.915+y,-.735+z)],[.016,.012,.013],'Carbon',10))
     else:P.append(tube([(.74,.775,-.70),(.84,.85,-.715),(.95,.915,-.735)],[.016,.012,.013],'Carbon',10))
     L=P[0]
     for q in P[1:]:L=L+q
@@ -152,7 +162,7 @@ def tuckin(P,m,ylo=.70):
     P=np.array(P,float)
     for p in P:
         if p[1]>ylo:
-            y,x=inner(p[2]);p[1]=min(p[1],y.max()-m);lim=max(.02,np.interp(p[1]+m*.6,y,x)-m);p[0]=np.sign(p[0])*min(abs(p[0]),lim)
+            y,x=inner(p[2]+IZ);y=y-IY;p[1]=min(p[1],y.max()-m);lim=max(.02,np.interp(p[1]+m*.6,y,x)-m);p[0]=np.sign(p[0])*min(abs(p[0]),lim)
     return P
 def sweep(P,xs,m,f=None):
     """profile (z,y) swept across the car"""
@@ -217,9 +227,9 @@ def interior(C):
     P.append(tube([(DX,.735,-.80),(DX,.755,-1.04)],.022,'Black',12))
     for x,w in((DX+.09,.05),(DX-.05,.075)):P.append(box(w,.09,.012,(x,.27,-.62),'Steel',.004,rx=-.5));P.append(box(.014,.16,.014,(x,.33,-.60),'Black',.003,rx=-.35))
     # centre mirror
-    P.append(box(.27,.062,.022,(.0,1.055,-1.02),'Black',.010));P.append(tube([(0,1.08,-1.01),(0,1.115,-1.06)],.007,'Black',8));return P
+    P.append(box(.27,.062,.022,(.0,1.055,-1.02),'Black',.010));P.append(tube([(0,1.08,-1.01),(0,1.115,-1.06)],.007,'Black',8));return P[:1]+[q.move((0,IY,IZ)) for q in P[1:]]
 def cmirror():
-    q=plate(rpoly([(-.128,1.029),(.128,1.029),(.128,1.081),(-.128,1.081)],.012),.002,'MirrorC','z',-1.0325);return[q]
+    q=plate(rpoly([(-.128,1.029),(.128,1.029),(.128,1.081),(-.128,1.081)],.012),.002,'MirrorC','z',-1.0325);return[q.move((0,IY,IZ))]
 # ---- steering wheel at the origin, rim plane = xy, driver towards -z
 def hand(s):
     """gloved hand gripping the rim at x=s*.142: finger chains wrapped around the grip, fused into one skin"""

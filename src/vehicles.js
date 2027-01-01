@@ -36,7 +36,7 @@ const paintMat=(q,o)=>q.tier>0?new THREE.MeshPhysicalMaterial({roughness:.46,met
 const decal=(t,w,h,x,y,z,ry,rx=0,col=0xffffff)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.4,color:col,polygonOffset:true,polygonOffsetFactor:-2}));o.position.set(x,y,z);o.rotation.set(rx,ry,0,'YXZ');return o};
 export function buildVehicle(spec,color,num,q,detail=true,lod=false){
  if(spec.own){const o=buildOwn(spec,color);common(o,spec);return o}
- if(spec.id==='gt'||spec.id==='proto'){const o=buildClosed(spec,color,num,q,lod,{helmet});common(o,spec);return o}
+ if(/^(gt|proto|tarrano|halvard)$/.test(spec.id)){const o=buildClosed(spec,color,num,q,lod,{helmet});common(o,spec);return o}
  const o=spec.id==='formula'?buildFormula(spec,color,num,q,lod,{helmet}):buildBike(spec,color,num,q,lod);common(o,spec);return o}
 let shT;function common(o,s){const m=new THREE.MeshBasicMaterial({map:soft(),color:0,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});const p=o.shadow=new THREE.Mesh(new THREE.PlaneGeometry(s.wid*1.5,s.len*1.24),m);p.rotation.x=-Math.PI/2;p.position.y=.025;o.root.add(p);
  const g=new THREE.MeshBasicMaterial({map:soft(),color:0xfff4e0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});const h=o.pool=new THREE.Mesh(new THREE.PlaneGeometry(s.kind==='bike'?3.4:6,17),g);h.rotation.x=-Math.PI/2;h.position.set(0,.05,s.len/2+8);o.root.add(h);

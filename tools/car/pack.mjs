@@ -1,0 +1,16 @@
+// Model packing: vertices are put in cache order, every component is stored as differences from the previous vertex, split into byte planes, then gzipped.
+// About a third smaller than gzipping the GLB. src/assets.js undoes it. usage: node tools/car/pack.mjs in.glb out.pack
+import fs from'fs';import{gzipSync,gunzipSync}from'zlib';import{MeshoptEncoder}from'meshoptimizer';await MeshoptEncoder.ready;
+const S={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4},TA={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
+export function pack(b){if(b[0]===31)b=gunzipSync(b);const n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n)),o=28+n;if(g.images?.length)throw new Error('textures are not supported');
+ const read=i=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],c=N[a.type],s=S[a.componentType],st=v.byteStride||c*s,at=o+(v.byteOffset||0)+(a.byteOffset||0),r=new Uint8Array(a.count*c*s);for(let k=0;k<a.count;k++)r.set(b.subarray(at+k*st,at+k*st+c*s),k*c*s);return new TA[a.componentType](r.buffer)};
+ const out=[],done=new Map(),sets=new Map();for(const m of g.meshes)for(const p of m.primitives){const at=Object.values(p.attributes),k=at.join();if(!sets.has(k))sets.set(k,[]);sets.get(k).push(p)}
+ const use={};for(const l of sets.values())for(const i of Object.values(l[0].attributes))use[i]=(use[i]||0)+1;
+ for(const l of sets.values()){const at=Object.values(l[0].attributes),single=l.length===1&&at.every(i=>use[i]===1)&&g.meshes.flatMap(m=>m.primitives).filter(p=>p.indices===l[0].indices).length===1;
+  if(single&&l[0].indices!==undefined){const ix=Uint32Array.from(read(l[0].indices)),[rm,cnt]=MeshoptEncoder.reorderMesh(ix,true,true),vc=g.accessors[at[0]].count;if(cnt===vc){done.set(l[0].indices,ix);for(const i of at){const a=g.accessors[i],c=N[a.type],s=read(i),r=new s.constructor(s.length);for(let v=0;v<vc;v++)for(let q=0;q<c;q++)r[rm[v]*c+q]=s[v*c+q];done.set(i,r)}}}}
+ g.accessors.forEach((a,i)=>{const d=done.get(i)||read(i),c=N[a.type],s=S[a.componentType],w=s*8,mask=w===32?0xffffffff:(1<<w)-1,idx=a.type==='SCALAR',F=a.componentType===5126,cnt=a.count,pl=new Uint8Array(cnt*c*s),U=F?new Uint32Array(d.buffer,d.byteOffset,d.length):d;
+  for(let q=0;q<c;q++){let pv=0,hi=0;for(let v=0;v<cnt;v++){const x=U[v*c+q]>>>0&mask;let e;if(idx){e=(hi-x)>>>0;if(x>=hi)hi=x+1;e&=mask;e>>>=0}else if(F){e=(x^pv)>>>0;pv=x}else{let t=(x-pv)&mask;const h=1<<(w-1);t=t&h?t-(1<<w):t;e=(t<<1^t>>31)&mask;pv=x}for(let y=0;y<s;y++)pl[(q*s+y)*cnt+v]=e>>>(8*y)&255}}
+  out.push(pl)});
+ let off=0;g.bufferViews=g.accessors.map((a,i)=>{const c=N[a.type],s=S[a.componentType],st=a.type==='SCALAR'?0:Math.ceil(c*s/4)*4,len=a.count*(st||c*s),v={buffer:0,byteOffset:off,byteLength:len,...(st&&st!==c*s?{byteStride:st}:{}),target:a.type==='SCALAR'?34963:34962};off+=Math.ceil(len/4)*4;a.bufferView=i;delete a.byteOffset;return v});g.buffers=[{byteLength:off}];
+ const j=Buffer.from(JSON.stringify(g)),h=Buffer.alloc(8);h.write('WLM1');h.writeUInt32LE(j.length,4);return gzipSync(Buffer.concat([h,j,...out]),{level:9})}
+if(process.argv[1]?.endsWith('pack.mjs')&&process.argv[2]){const r=pack(fs.readFileSync(process.argv[2]));fs.writeFileSync(process.argv[3],r);console.log(process.argv[3],fs.statSync(process.argv[2]).size,'->',r.length)}

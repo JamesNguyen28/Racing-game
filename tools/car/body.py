@@ -29,8 +29,11 @@ cy=prof([(-.12,.66),(-.25,.725),(-.5,.86),(-.8,1.005),(-1.1,1.12),(-1.38,1.185),
 if PROTO:
     cw=prof([(.20,.24),(.05,.36),(-.35,.515),(-.85,.585),(-1.35,.56),(-1.85,.44),(-2.4,.28),(-3.0,.16),(-3.5,.10)],.06)
     cy=prof([(.20,.485),(.05,.575),(-.3,.765),(-.7,.945),(-1.05,1.05),(-1.4,1.075),(-1.85,1.03),(-2.4,.93),(-3.0,.82),(-3.5,.735)],.06)
+IZ=IY=0.;NEW=KIND in("tarrano","halvard")
+if NEW:
+    import more;globals().update(more.profiles(KIND))
 def csec(z):
-    W,H=cw(z),cy(z);o=np.zeros_like(z);b=np.minimum(BASE+.03*np.clip((-z-.3)/2,0,1),H-.03);h=H-b;R=W*(.70+.06*np.clip((-z-1.6)/1.4,0,1))
+    W,H=cw(z),cy(z);o=np.zeros_like(z);b=np.minimum(BASE+.03*np.clip((-z-.3)/2,0,1)+0*z,H-.03);h=H-b;R=W*(.70+.06*np.clip((-z-1.6)/1.4,0,1))
     P=[(W+.015,b-.18),(W+.006,b-.05),(W-.004,b+h*.12),(W*.62+R*.38,b+h*.45),(W*.22+R*.78,b+h*.76),(R*.955,b+h*.925),(R*.82,b+h*.978),(R*.52,H-.002),(R*.25,H+.0),(o,H-.004*np.exp(-((z+1.5)/.5)**2)*2)]
     return np.stack([np.stack([p[0]+o,p[1]+o,z],1) for p in P])
 def cabin(nz=230,nu=84):return Mesh.grid(bspline(csec(np.linspace(C0,C1,nz)),np.linspace(0,1,nu),True).transpose(1,0,2),'Paint1').out()
@@ -57,6 +60,7 @@ def groove(M,s,where=None,src='Paint1',w=.0022,d=.011):
     if M.ext:U,t=M.ext;s=np.concatenate([s,s[U[:,0]]*(1-t)+s[U[:,1]]*t]);where=np.concatenate([where,where[U[:,0]]&where[U[:,1]]])
     M.cut(s+w,'_k',where,'_t');M.m[M.m=='_k']=src if isinstance(src,str) else src[0];return M.recess('_t',inward(d),'Gap','Gap')
 def build():
+    if NEW:import sys;return getattr(more,'build_'+KIND)(sys.modules[__name__])
     if PROTO:return build_proto()
     B=hull(*[(26,15),(84,36),(330,116)][DET]);raw=Mesh(B.V.copy(),B.N.copy(),B.F.copy(),B.m.copy());C=cabin(*[(20,11),(56,26),(230,84)][DET]);parts=[]
     V=lambda:B.V;ZY=lambda:B.V[:,[2,1]];XZ=lambda:B.V[:,[0,2]];XY=lambda:B.V[:,[0,1]]

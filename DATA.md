@@ -4,7 +4,7 @@
 
 | Asset | Source | Licence |
 |---|---|---|
-| Halcyon GT and Aubrac prototype: bodies, interiors, wheels (`*.pack`) | Original designs, modelled by `tools/car` | MIT, like the code |
+| Halcyon GT, Halvard G6, Tarrano V12-E and Aubrac prototype: bodies, interiors, wheels (`*.pack`) | Original designs, modelled by `tools/car` | MIT, like the code |
 | Trees, leaves, grass and soil photos (`trees.bin`, `tree-*`, `leaves`, `grass`, `dirt*`; `litter` is composed from them) | [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck | MIT |
 | Bark | [ambientCG](https://ambientcg.com), via EZ-Tree | CC0 |
 | Road asphalt | [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) and [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) from Poly Haven, packed by `tools/road_textures.py` | CC0 |
