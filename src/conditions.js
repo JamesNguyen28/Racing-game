@@ -13,7 +13,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 export class Conditions{
  constructor(def){this.def=def;this.set({season:'summer',weather:'clear',time:15,dynamic:false,speed:1})}
  // any field may be 'random'
- static resolve(o,def){const r={...o};if(r.season==='random')r.season=pick(SEASONS);if(r.weather==='random'){const w=['clear','clear','cloudy','cloudy','overcast','fog','drizzle','rain','storm'];if(r.season==='winter'&&def.id!=='hanoi')w.push('snow','snow','snow');r.weather=pick(w)}if(r.time==='random')r.time=Math.round(Math.random()*47)/2;return r}
+ static resolve(o,def){const r={...o};if(r.season==='random')r.season=pick(SEASONS);if(r.weather==='random'){const w=['clear','clear','cloudy','cloudy','overcast','fog','drizzle','rain','storm'];if(r.season==='winter'&&def.id!=='hanoi'&&!def.warm)w.push('snow','snow','snow');r.weather=pick(w)}if(r.time==='random')r.time=Math.round(Math.random()*47)/2;return r}
  set(o){Object.assign(this,o);const w=WEATHERS[this.weather];this.cur={cloud:w.cloud,rain:w.rain,snow:w.snow||0,fog:w.fog,storm:w.storm||0};this.target=this.weather;this.nextT=50+Math.random()*50;this.clock=this.time;
   this.water=w.rain?w.rain*w.rain*3+.1:0;this.snowD=w.snow?1:0;this.dryline=0;this.flash=0;this.temps(0);this.track=this.trackEq}
  change(weather){this.weather=this.target=weather;this.nextT=60+Math.random()*60}

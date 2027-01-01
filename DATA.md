@@ -57,3 +57,4 @@ SOFTWARE.
 ```
 
 Đèo Mây (`src/data/pass.json`) is invented for this game and uses no map data. `tools/pass_layout.mjs` generates it.
+The eight circuits in `src/layouts.js` are invented too and use no map data.

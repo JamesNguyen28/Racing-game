@@ -4,12 +4,23 @@ export const TRACKS={
  monaco:{id:'monaco',title:'Monaco',sub:'Circuit de Monaco',place:'Monte Carlo',kind:'City',lat:43.73,city:true,runoff:.9,extra:1.2,laps:3,temps:[[14,24,18,10],7],desc:'3.3 km between the barriers. Climb to Casino, dive through the hairpin, flat through the tunnel.'},
  hanoi:{id:'hanoi',title:'Hà Nội',sub:'Hanoi Street Circuit',place:'Mỹ Đình, Nam Từ Liêm',kind:'City',lat:21.02,city:true,runoff:1.6,extra:3.5,laps:3,temps:[[24,32,26,17],7],desc:'5.6 km around Mỹ Đình. A 1.5 km flat-out blast into a hairpin, then fast esses home.'},
  lemans:{id:'lemans',title:'Le Mans',sub:'Circuit de la Sarthe',place:'Le Mans',kind:'Circuit',lat:47.94,city:false,runoff:7,extra:17,laps:1,temps:[[12,22,14,5],9],desc:'13.6 km of closed public road and permanent track. Top speed matters more here than anywhere.'},
- pass:{id:'pass',title:'Đèo Mây',sub:'Đèo Mây, the Cloud Pass',place:'Northern highlands',kind:'Mountain',lat:22.8,city:false,mt:true,night:21.5,runoff:1.1,extra:2.2,laps:3,temps:[[14,21,15,8],8],desc:'4.3 km of invented mountain road, made for drifting. Climb to the summit, then link six hairpins down through the lanterns.'},
- spa:{id:'spa',title:'Spa',sub:'Circuit de Spa-Francorchamps',place:'Stavelot, Ardennes',kind:'Circuit',lat:50.44,city:false,runoff:9,extra:19,laps:2,temps:[[10,19,11,2],8],desc:'7 km and 105 m of climb through the Ardennes forest. It can rain on half the lap.'}};
+ pass:{id:'pass',for:'drift',title:'Đèo Mây',sub:'Đèo Mây, the Cloud Pass',place:'Northern highlands',kind:'Mountain',lat:22.8,city:false,mt:true,night:21.5,runoff:1.1,extra:2.2,laps:3,temps:[[14,21,15,8],8],desc:'4.3 km of invented mountain road, made for drifting. Climb to the summit, then link six hairpins down through the lanterns.'},
+ spa:{id:'spa',title:'Spa',sub:'Circuit de Spa-Francorchamps',place:'Stavelot, Ardennes',kind:'Circuit',lat:50.44,city:false,runoff:9,extra:19,laps:2,temps:[[10,19,11,2],8],desc:'7 km and 105 m of climb through the Ardennes forest. It can rain on half the lap.'},
+ bay:{id:'bay',for:'arcade',look:'lemans',ext:'coast',title:'Vịnh Ngọc',sub:'Vịnh Ngọc, Jade Bay',place:'South coast',kind:'Coast',lat:12.2,city:false,warm:true,cell:11,runoff:3.5,extra:6,laps:3,temps:[[27,31,28,24],5],desc:'A wide seaside road of long, open bends under the palms. Hold one slide from entry to exit.'},
+ neon:{id:'neon',for:'arcade',look:'hanoi',ext:'neon',title:'Sài Gòn Neon',sub:'Sài Gòn Neon',place:'District One',kind:'City',lat:10.8,city:true,warm:true,night:20.5,runoff:2.6,extra:5,laps:3,temps:[[29,30,28,27],6],desc:'City blocks after dark. Wide square corners and short straights, with a boost out of every junction.'},
+ port:{id:'port',for:'drift',look:'hanoi',ext:'port',title:'Cảng Sóng',sub:'Cảng Sóng Container Port',place:'River docks',kind:'Port',lat:10.7,city:true,warm:true,cell:16,night:19.5,runoff:3.4,extra:5.5,laps:4,temps:[[29,30,28,27],6],desc:'Concrete docks between the container stacks. Every corner leads straight into the next, left and right.'},
+ maple:{id:'maple',for:'drift',look:'pass',title:'Rừng Phong',sub:'Rừng Phong, the Maple Road',place:'Northern highlands',kind:'Mountain',lat:22.4,city:false,mt:true,season:'autumn',runoff:1.5,extra:2.8,laps:3,temps:[[15,22,16,9],8],desc:'A mountain road of medium bends in a steady rhythm. Swing from one slide to the next, up to the temple and down.'},
+ bowl:{id:'bowl',for:'grip',look:'lemans',ext:'bowl',title:'Cyclone Bowl',sub:'Cyclone Bowl',place:'Speedway',kind:'Stadium',lat:35,city:false,bank:.10,cell:16,runoff:3,extra:7,laps:4,temps:[[16,28,18,8],9],desc:'Flat out round two banked ends, then a tight infield coil where Pivot earns its keep.'},
+ alp:{id:'alp',for:'grip',look:'spa',ext:'alps',title:'Edelhorn',sub:'Edelhorn Alpine Ring',place:'High Alps',kind:'Alpine',lat:46.5,city:false,cell:15,runoff:3,extra:6,laps:3,temps:[[6,16,8,-3],8],desc:'Fast zigzags up an alpine valley to a tight hairpin under the peaks. Change direction without lifting.'},
+ valdora:{id:'valdora',for:'sim',look:'lemans',title:'Valdora',sub:'Autodromo di Valdora',place:'Valdora hills',kind:'Circuit',lat:43.9,city:false,runoff:9,extra:20,laps:3,temps:[[14,27,17,7],9],desc:'A classic grand prix circuit: a long straight, heavy braking, fast sweepers and wide run-off.'},
+ wald:{id:'wald',for:'sim',look:'spa',title:'Nordwald',sub:'Nordwald Ring',place:'Northern forest',kind:'Circuit',lat:50.3,city:false,runoff:4,extra:7,laps:1,temps:[[9,18,10,1],8],desc:'8 km of narrow forest road over hills and crests, with 27 corners and little room for error.'}};
+// the four originals suit every mode: the arcade modes get a wider road where the surroundings leave room, Simulation keeps the real width
+export const GROUPS=[['','General','Built for all four handling modes'],['arcade','Arcade'],['drift','Drift'],['grip','Grip'],['sim','Simulation']];
+export const widen=(def,hand)=>def.for?0:({sim:0,drift:2.8}[hand]??1.7);
 const R=(i,n)=>((i%n)+n)%n;
 export class Track{
- constructor(data,def){
-  this.def=def;this.data=data;const n=this.n=data.n;
+ constructor(data,def,wide=0){
+  this.def=def;this.data=data;this.wide=wide;const n=this.n=data.n;
   const F=()=>new Float32Array(n);this.x=F();this.y=F();this.z=F();this.hw=F();this.tx=F();this.tz=F();this.k=F();this.kv=F();this.slope=F();this.bank=F();this.wl=F();this.wr=F();this.line=F();this.lk=F();this.vt=F();
   for(let i=0;i<n;i++){this.x[i]=data.p[i*3]/100;this.z[i]=data.p[i*3+1]/100;this.y[i]=data.p[i*3+2]/100;this.hw[i]=data.w[i]/10}
   let L=0;for(let i=0;i<n;i++){const j=(i+1)%n;L+=Math.hypot(this.x[j]-this.x[i],this.z[j]-this.z[i])}
@@ -18,7 +29,7 @@ export class Track{
   for(let i=0;i<n;i++){const a=R(i-1,n),b=R(i+1,n);// + = left. heading psi=atan2(tx,tz) grows to the left
    this.k[i]=Math.asin(clamp(this.tx[b]*this.tz[a]-this.tz[b]*this.tx[a],-1,1))/(2*ds);this.kv[i]=(this.slope[b]-this.slope[a])/(2*ds)}
   this.k=this.blur(this.k,2);this.kv=this.blur(this.kv,3);
-  const bk=this.blur(this.k,5);for(let i=0;i<n;i++)this.bank[i]=clamp(bk[i]*(def.city?2.2:def.mt?3.2:4.5),-.055,.055);
+  const bk=this.blur(this.k,5);for(let i=0;i<n;i++){const m=def.bank||.055;this.bank[i]=clamp(bk[i]*(def.bank?18:def.city?2.2:def.mt?3.2:4.5),-m,m)}
   this.buildHash();this.walls();this.racingLine();
   const c=data.corners;this.corners=c.map(([m,nm])=>({s:m*L,name:nm}));this.sectors=[L/3,2*L/3];
   this.bends();
@@ -35,6 +46,7 @@ export class Track{
    const k=this.k[i];if(k>.002)capL[i]=Math.min(capL[i],.78/k);if(k<-.002)capR[i]=Math.min(capR[i],-.78/k)}
   const solid=this.data.b.concat(this.data.st);
   for(const p of solid)for(let e=0;e<p.length;e+=2){const f=(e+2)%p.length,ax=p[e]/10,az=p[e+1]/10,bx=p[f]/10,bz=p[f+1]/10,m=Math.ceil(Math.hypot(bx-ax,bz-az)/3);for(let q=0;q<m;q++){const x=lerp(ax,bx,q/m),z=lerp(az,bz,q/m),[d,i]=this.dist(x,z,60);if(i<0)continue;const lat=(x-this.x[i])*this.tz[i]-(z-this.z[i])*this.tx[i],c=lat>0?capL:capR,v=Math.max(d-(def.city?1.2:2.5),this.hw[i]+.7);for(let j=-2;j<=2;j++){const w=R(i+j,n);c[w]=Math.min(c[w],v)}}}
+  if(this.wide){const h=new Float32Array(n);for(let i=0;i<n;i++)h[i]=Math.max(this.hw[i],Math.min(this.hw[i]+this.wide,Math.min(capL[i],capR[i])-.9));const m=h.map((_,i)=>{let v=1e9;for(let j=-4;j<=4;j++)v=Math.min(v,h[R(i+j,n)]);return v}),s=this.blur(m,4,2);for(let i=0;i<n;i++)this.hw[i]=Math.max(this.hw[i],Math.min(s[i],h[i]))}
   const kb=this.blur(this.k,6);let wl=new Float32Array(n),wr=new Float32Array(n);
   for(let i=0;i<n;i++){let o=0,c=0;for(let j=-14;j<=22;j++){const k=kb[R(i+j,n)];if(Math.abs(k)>Math.abs(o))o=k}
    const e=smooth(.0025,.012,Math.abs(o))*def.extra,b=this.hw[i]+def.runoff;wl[i]=b+(o<0?e:e*.25);wr[i]=b+(o>0?e:e*.25)}

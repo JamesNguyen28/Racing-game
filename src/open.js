@@ -11,7 +11,7 @@ const decal=(t,w,h,p,r,col=0xffffff)=>{const o=new THREE.Mesh(new THREE.PlaneGeo
 const discM=()=>sq(S({color:0x8a8078,roughness:.38,metalness:.85,emissive:0xff3a08,emissiveIntensity:0}));
 export function buildFormula(spec,color,num,q,lod,{helmet}){
  const root=new THREE.Group(),body=new THREE.Group(),shell=new THREE.Group();root.add(body);body.add(shell);const{paint,M}=kit(color,q,lod),F=spec.cgf*spec.wb,src=(lod?A.formulaL:A.formula).clone(true),zf=z=>z+F;
- const o={root,body,shell,wheels:[],head:M.Head,tail:M.Tail,rainL:M.Rain,spec,color,paint,live:[paint,M.Accent,M.Carbon],src,glass:[],mirrors:[],mark:M.TyreMark};
+ const o={root,body,shell,wheels:[],head:M.Head,tail:M.Tail,rainL:M.Rain,spec,color,paint,live:[paint,M.Accent,M.Carbon],src,glass:[],mirrors:[],mark:M.TyreMark,rimM:M.Rim};
  src.traverse(m=>{if(!m.isMesh)return;const n=m.material.name;m.material=M[n]||(M[n]=mir());m.userData.body=lod;m.userData.part=n;m.castShadow=/Paint|Carbon|Accent|Trim/.test(n);m.receiveShadow=true;if(n.startsWith('Mirror')&&!lod)o.mirrors.push([n.slice(6),m])});src.position.z=F;shell.add(src);
  if(!lod){const ink=new THREE.Color(color),d=lumOf(ink)>.33?0x14181b:0xffffff,nt=label(num,'#fff',null,256,256),H=Math.PI/2;body.add(decal(nt,.17,.17,[0,.322,zf(.74)],[-H+.24,Math.PI],d));for(const s of[1,-1]){body.add(decal(nt,.20,.20,[s*.0085,.83,zf(-2.72)],[0,s*H],d));body.add(decal(label(BRANDS[2][0],'#fff',null),.62,.13,[s*.742,.40,zf(-1.60)],[-.02,s*H],d))}
   const dr=o.driver=new THREE.Group(),h=helmet(color);h.position.set(0,.745,zf(-1.20));h.scale.setScalar(.90);const b=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.20,6,14),S({color:0x22252b,roughness:.85}));b.scale.set(1.2,1,.8);b.position.set(0,.47,zf(-1.20));b.rotation.x=-.3;dr.add(h,b);body.add(dr)}
@@ -20,7 +20,7 @@ export function buildFormula(spec,color,num,q,lod,{helmet}){
  Object.assign(o,{eye:[0,.80,zf(-1.22)],hood:[0,1.13,zf(-1.42)],wing:1.05,exh:[[0,.455,zf(-3.84)]]});return o}
 let dg;const DG=()=>dg||(dg=new THREE.CylinderGeometry(.165,.165,.03,24).rotateZ(Math.PI/2));
 export function buildBike(spec,color,num,q,lod){
- const root=new THREE.Group(),body=new THREE.Group(),{paint,M}=kit(color,q,lod),src=(lod?A.bikeL:A.bike).clone(true),o={root,body,wheels:[],head:M.Head,tail:M.Tail,rainL:M.Rain,spec,color,paint,live:[paint,M.Accent],glass:[],mirrors:[],mark:M.TyreMark,isBike:true};root.add(body);
+ const root=new THREE.Group(),body=new THREE.Group(),{paint,M}=kit(color,q,lod),src=(lod?A.bikeL:A.bike).clone(true),o={root,body,wheels:[],head:M.Head,tail:M.Tail,rainL:M.Rain,spec,color,paint,live:[paint,M.Accent],glass:[],mirrors:[],mark:M.TyreMark,rimM:M.Rim,isBike:true};root.add(body);
  const fit=n=>n.traverse(m=>{if(!m.isMesh)return;const k=m.material.name;m.castShadow=/Paint|Accent|Suit|Tyre|Trim/.test(k);m.receiveShadow=k!=='Glass';m.userData.part=k;m.material=M[k]||M.Trim;if(k==='Glass'){m.renderOrder=6;o.glass.push(m);o.screen=m}}),take=n=>{const c=src.children.find(c=>c.name===n);const g=new THREE.Group();g.add(c);fit(c);return g};
  body.add(take('Bike'));const rd=o.rider=new THREE.Group(),hm=o.driver=new THREE.Group();rd.add(take('Rider'));hm.add(take('Helmet'));hm.position.set(0,1.325,.235);rd.add(hm);body.add(rd);
  for(const[n,z,f]of[['F',.72,1],['R',-.72,0]]){const g=new THREE.Group(),sp=new THREE.Group(),dm=discM(),d=take('Disc'+n);d.traverse(m=>{if(m.isMesh&&m.material===M.Trim||m.isMesh&&m.geometry&&m.material!==M.Metal)m.material=dm});sp.add(take('Wheel'+n),d);g.add(sp);g.position.set(0,spec.R,z);body.add(g);o.wheels.push({g,spin:sp,disc:dm,f})}

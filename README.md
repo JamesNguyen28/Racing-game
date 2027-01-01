@@ -1,6 +1,6 @@
 # Wetline Racing
 
-A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on Monaco, Hanoi, Le Mans, Spa and Đèo Mây, an invented mountain pass built for drifting, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
+A 3D motorsport simulator for the browser: a rear-engined GT, a Le Mans prototype, a single-seater and a superbike on 13 circuits: Monaco, Hanoi, Le Mans, Spa and nine invented ones built around the handling modes, with live weather that changes how the tyres behave. It runs on a MacBook, phone or tablet and works offline once installed.
 
 ## Run it
 
@@ -62,7 +62,9 @@ Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt
 - **Đèo Mây** is a 4.3 km mountain road: a climb to the summit, then six linked hairpins down past lanterns and timber houses. Choosing it sets the time to 21:30; change it in the Conditions tab. In Arcade, the best drift score for one lap is saved for each track and vehicle.
 - **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
 - **Nitro**: tap once to light it and it burns until the bottle is empty or you brake. Tap again for stage 2 and 3: more push, shorter burn. While stage 1 burns, tap inside the purple window on the gauge for a perfect nitro: top power at the slow burn rate. Drifts, near misses and slipstreams refill it. Turn it off in the Race tab; lap records are kept separately with it on and off.
-- **Rewards**: a finished slide is graded Good, Great or Perfect, refills nitro and pays credits. Near misses and race results pay too. Credits buy the reward paints in the Machine tab and are saved on the device.
+- **Tracks** are grouped by handling. Monaco, Hanoi, Le Mans and Spa are general: the three arcade modes get a wider road there wherever the surroundings leave room, and Simulation keeps the real width. Vịnh Ngọc and Sài Gòn Neon are made for Arcade, Đèo Mây, Cảng Sóng and Rừng Phong for Drift, Cyclone Bowl and Edelhorn for Grip, Valdora and Nordwald for Simulation. Picking one of these also picks its handling; the Race tab changes it back.
+- **Style** (Machine tab), all free: any body colour, seven paint finishes, wheel colours, underglow, nitro and tyre smoke colours, race number, stripes on or off. Saved for each machine.
+- **Drift grades**: a finished slide is graded Good, Great or Perfect and refills the nitro.
 - **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
 - **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
 - **Phones** are played sideways. Holding one upright pauses the game and asks you to turn it. On Android, starting a race also goes full screen.
@@ -118,7 +120,8 @@ Motion blur has its own switch in Settings.
 
 | File | Job |
 |---|---|
-| `src/track.js` | Centreline, barriers, racing-line solver, speed profile |
+| `src/layouts.js` | The invented circuits as corner lists, and the generator that turns them into road, heights and land |
+| `src/track.js` | Track list and groups, centreline, barriers, racing-line solver, speed profile |
 | `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
 | `src/physics.js` | Four-wheel car model, arcade model for cars and motorbike (`arcade`, with one block per core and its numbers in `CORE`), motorcycle model, tyre heat and wear |
 | `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
