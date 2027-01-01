@@ -20,5 +20,5 @@ export class Input{
    const up=this.arc?9.5/(1+v*.010):4.2/(1+v*.018),dn=this.arc?11:7;const s=this.steer;if(st===0)this.steer=Math.abs(s)<dn*dt?0:s-Math.sign(s)*dn*dt;else this.steer=clamp(s+st*dt*(s*st<0?dn+3:up),-1,1)}
   if(this.touch&&!b&&(this.o.throttle==='auto'||t.n&&!this.arc||this.arc&&t.h))g=1;// Drift and Nitro keep the throttle open
   this.thr=clamp(this.thr+(g?6:-9)*dt,0,1)*(g||this.thr>.02?1:0);this.brk=clamp(this.brk+(b?5.5:-10)*dt,0,1)}
- buzz(ms){if(this.touch)try{navigator.vibrate?.(ms)}catch{}const p=[...(navigator.getGamepads?.()||[])].find(p=>p?.vibrationActuator);p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms*2,strongMagnitude:.6,weakMagnitude:.5}).catch(()=>{})}
+ buzz(ms){if(this.touch)try{navigator.vibrate?.(ms)}catch{}if(Array.isArray(ms))ms=ms.reduce((a,b)=>a+b);const p=[...(navigator.getGamepads?.()||[])].find(p=>p?.vibrationActuator);p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms*2,strongMagnitude:.6,weakMagnitude:.5}).catch(()=>{})}
 }
