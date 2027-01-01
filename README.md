@@ -65,7 +65,7 @@ Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt
 - **Rewards**: a finished slide is graded Good, Great or Perfect, refills nitro and pays credits. Near misses and race results pay too. Credits buy the reward paints in the Machine tab and are saved on the device.
 - **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
 - **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
-- **Phones** are played upright. Turning one on its side pauses the game.
+- **Phones** are played sideways. Holding one upright pauses the game and asks you to turn it. On Android, starting a race also goes full screen.
 - **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
