@@ -1,4 +1,4 @@
-import{ARC}from'./physics.js';import{clamp,lerp,damp,wrapAng}from'./util.js';
+import{CORE}from'./physics.js';import{clamp,lerp,damp,wrapAng}from'./util.js';
 // Rivals follow the solved racing line with the same speed profile physics the player's car obeys, and race for space.
 // Each has a temperament: how late they brake, how hard they defend, how often they get it wrong. Mistakes grow with pressure and rain.
 const ERR=[.05,.032,.02,.011];
@@ -49,5 +49,5 @@ export class Rival{
 // Drives a full-physics vehicle along the line: used for the attract mode, the cool-down lap and automated testing.
 export function pilot(c,T,scale=.95){
  const v=Math.max(c.vx,.5),q=c.q,bike=c.spec.kind==='bike',la=4+v*(bike?.62:.3),p=T.at(q.s+la),lx=p.cx+p.tz*p.line-c.x,lz=p.cz-p.tx*p.line-c.z,co=c.as?.arc&&v>5?c.yaw+Math.atan2(c.vy,v):c.yaw,sy=Math.sin(co),cy=Math.cos(co),f=lx*sy+lz*cy,l=lx*cy-lz*sy,k=2*l/(f*f+l*l),mu=c.mu0||c.spec.mu;let st;
- if(bike&&!c.as?.arc)st=Math.atan(k*v*v/9.81*1.05)/Math.min(1.08,Math.atan(mu*.965));else if(c.as?.arc){const s=c.spec,cp=mu*ARC*(9.81+.48*(s.clf+s.clr)*v*v/s.m),wb=Math.max(4.6,s.wb*1.55);st=(k*v*v+clamp(k*v-c.r,-.5,.5)*v*.15)/(cp*Math.min(1,v*v/((wb+v*.07)*cp)))}else{const s=c.spec,cap=mu*(9.81+.6*(s.clf+s.clr)*v*v/s.m),lim=Math.min(s.steer,Math.atan(s.wb*cap/Math.max(v*v,30))+.085);st=(Math.atan(s.wb*k)+clamp(k*v-c.r,-.5,.5)*.22)/lim}
+ if(bike&&!c.as?.arc)st=Math.atan(k*v*v/9.81*1.05)/Math.min(1.08,Math.atan(mu*.965));else if(c.as?.arc){const s=c.spec,cp=mu*(CORE[c.as.arc]||CORE[1]).cap*(c.as.arc===2?.92:1)*(9.81+.48*(s.clf+s.clr)*v*v/s.m),wb=Math.max(4.6,s.wb*1.55)*(c.as.arc===3?.8:1);c.ai=1;st=(k*v*v+clamp(k*v-c.r,-.5,.5)*v*.15)/(cp*Math.min(1,v*v/((wb+v*.07)*cp)))}else{const s=c.spec,cap=mu*(9.81+.6*(s.clf+s.clr)*v*v/s.m),lim=Math.min(s.steer,Math.atan(s.wb*cap/Math.max(v*v,30))+.085);st=(Math.atan(s.wb*k)+clamp(k*v-c.r,-.5,.5)*.22)/lim}
  const tv=Math.min(T.at(q.s+v*.1).vt,T.at(q.s+v*.35).vt+v*.12)*scale,e=tv-v;return{steer:clamp(st,-1,1),thr:clamp(e*.7,0,1),brk:clamp(-e*.4,0,1)}}

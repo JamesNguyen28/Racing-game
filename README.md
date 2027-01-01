@@ -55,7 +55,7 @@ Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt
 ## Racing
 
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
-- **Handling** has two modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. Each keeps its own lap records and ghosts.
+- **Handling** has four modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Drift** has a loose tail: hold the steering on full power, dab the brake or press the button and the car slides, then steer and hold it on the throttle. Opposite steering straightens it; with the button held it swings into the next slide. **Grip** corners on rails: no slides, and the button becomes a pivot for very tight turns. Hard cornering charges a slingshot that fires when you straighten up. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. Each keeps its own lap records and ghosts.
 - **Drifting** (Arcade): above 40 km/h, hold Drift and steer. Hold the steering to set the line, and steer fully the other way to swing the slide over. Let go of Drift to straighten up with a boost. The longer the slide, the bigger the boost, in three stages. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
 - **Gears and throttle** are in the Race tab and Settings. Gears can be automatic or manual, with Gear + and Gear - buttons on touch screens. On touch screens the throttle is manual by default: nothing moves until you hold Go.
 - **My cars** (Machine tab) loads a `.glb` model, or a `.zip` containing one. The game finds the wheels, scale and exhausts itself. The file stays in that browser and is never uploaded.
@@ -120,7 +120,7 @@ Motion blur has its own switch in Settings.
 |---|---|
 | `src/track.js` | Centreline, barriers, racing-line solver, speed profile |
 | `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
-| `src/physics.js` | Four-wheel car model, arcade model for cars and motorbike (`arcade`), motorcycle model, tyre heat and wear |
+| `src/physics.js` | Four-wheel car model, arcade model for cars and motorbike (`arcade`, with one block per core and its numbers in `CORE`), motorcycle model, tyre heat and wear |
 | `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
 | `src/ghost.js` | Best-lap recording and ghost car |
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |

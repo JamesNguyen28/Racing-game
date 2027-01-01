@@ -28,7 +28,7 @@ class Vehicle{
  nitro(dt,inp,v){const tap=inp.nos&&!this.nW;this.nW=inp.nos?1:0;let l=this.nL||0;if(!this.as.nitro||this.gear<1||inp.hold||this.crashed||inp.brk>.15||this.nos<=0||!this.as.arc&&inp.thr<.25)l=0;
   else if(tap){if(!l){if(this.nos>.08){l=1;this.nZ=this.nos>.3?[this.nos*.40,this.nos*.56]:null;this.onnos?.(1)}}else if(l===1&&this.nZ&&this.nos>=this.nZ[0]&&this.nos<=this.nZ[1]){l=4;this.onnos?.(4)}else if(l<3){l++;this.onnos?.(l)}}
   if(l!==1)this.nZ=null;this.nL=l;this.nosOn=l?1:0;this.nos=clamp(this.nos+(l?-dt/NOS[l][0]:v>8?dt/45*(1+1.6*(this.draft||0)):0),0,1);const b=this.bst>0?.85:0,t=l?NOS[l][2]:b,w=l?Math.max(b,NOS[l][1]):b;this.nosK=damp(this.nosK,t,t>this.nosK?14:6,dt);this.nP=damp(this.nP||0,w,w>(this.nP||0)?14:6,dt);return this.nP}
- arc0(){this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=this.dC=this.dF=this.dE=this.dB=this.bst=this.snap=this.nL=this.nP=this.nW=0;this.nZ=null}
+ arc0(){this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=this.dC=this.dF=this.dE=this.dB=this.bst=this.snap=this.lo=this.pw=this.pv=this.cL=this.nL=this.nP=this.nW=0;this.nZ=null}
  torqueAt(r){const s=this.spec;return r>s.max?0:table(s.torque,r)}
  autoshift(dt,drvV){const s=this.spec;this.shiftT=Math.max(0,this.shiftT-dt);this.shiftCd=Math.max(0,(this.shiftCd||0)-dt);if(!this.as.auto||this.shiftT>0)return;
   const g=this.gear;if(g>0&&this.rpm>s.max*.965&&g<s.gears.length&&this.shiftCd<=0&&this.vx>4)this.shift(1);
@@ -38,30 +38,48 @@ class Vehicle{
  // Hold Drift and steer: the tail steps out at once and stays out while the button is held. Steering in tightens the line, steering out widens it, full opposite lock swings the slide over.
  // Holding a slide charges a boost in three stages; letting go snaps the car to where the nose points and fires it.
  arcade(dt,inp){
-  const s=this.spec,T=this.T,C=this.C,as=this.as,m=s.m,W=this.w,bike=s.kind==='bike',q=this.q=T.locate(this.x,this.z,this.hint);this.hint=q.i;if(bike&&this.gear<1)this.gear=1;
+  const s=this.spec,T=this.T,C=this.C,as=this.as,KC=CORE[as.arc]||CORE[1],m=s.m,W=this.w,bike=s.kind==='bike',q=this.q=T.locate(this.x,this.z,this.hint);this.hint=q.i;if(bike&&this.gear<1)this.gear=1;
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),a=s.cgf*s.wb,b=s.wb-a,v0=Math.hypot(this.vx,this.vy),rev=!bike&&(this.vx<-.3||this.gear===-1&&v0<3);this.odo+=v0*dt;this.grace=Math.max(0,(this.grace||0)-dt);
   let thr=inp.thr,brk=inp.brk;if(this.gear===-1)[thr,brk]=[brk,thr];
   if(!bike&&(as.auto||this.gear===-1||inp.brk>.1)){if(this.gear>0&&brk>.1&&this.vx<.6&&inp.thr<.1){this.stopT=(this.stopT||0)+dt;if(this.stopT>.3)this.gear=-1}else if(this.gear===-1&&inp.thr>.1&&this.vx>-1.2)this.gear=1;else if(brk<.1)this.stopT=0}
-  this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,bike?15:26,dt);const st=this.sst,hb=inp.hb?1:0;
+  this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,bike?KC.st*.58:KC.st,dt);const st=this.sst,hb=inp.hb?1:0;
   const comp=this.comp=clamp(1+q.kv*v0*v0/G,.4,2),dyn=.6*v0*v0,dmg=1-.35*this.damage,down=dyn*(s.clf+s.clr)*dmg*(1-.12*(this.draft||0)),N=m*G*comp+down;
   let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=bike?0:(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.55}else if(w.surf===1&&(!T.def.city&&!T.def.mt||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
-  const mA=lerp(mu,s.mu,.25),cap=mA*ARC*(m*G*comp+down*.8)/m;// a quarter of any lost grip is given back, so rain changes the feel without ruining the fun
+  const mA=lerp(mu,s.mu,.25),cap=mA*KC.cap*(m*G*comp+down*.8)/m;// a quarter of any lost grip is given back, so rain changes the feel without ruining the fun
   // engine and brakes: a third more push than the real thing
   const rs=this.dA?1+Math.min(.4,Math.abs(this.dA)*.6)*thr:1;this.autoshift(dt,Math.max(0,this.vx)*rs);const gr=this.gear===-1?3.2*s.fd:s.gears[this.gear-1]*s.fd,er=v0/s.R*gr*9.549,launch=this.gear<=1&&er<s.max*.5;
   this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr:Math.min(s.max,Math.max(launch?lerp(s.idle,s.max*.55,thr):s.idle,er*rs))+(this.shiftT>0?-400:0),launch?9:24,dt);
-  this.bst=Math.max(0,(this.bst||0)-dt);const nk=this.nitro(dt,inp,v0);let F=0;if(!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(this.shiftT>0?.5:1)*(1-.25*this.damage)*PUSH*(1+.75*nk)*gr*.92/s.R;
+  this.bst=Math.max(0,(this.bst||0)-dt);const nk=this.nitro(dt,inp,v0);let F=0;if(!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(this.shiftT>0?.5:1)*(1-.25*this.damage)*KC.push*(1+.75*nk)*gr*.92/s.R;
   const trac=m*(bike?Math.min(cap*.62,11.5)*(1+.35*nk):cap*.72*(1+.22*nk));this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0)F=trac;if(thr<.05&&v0>4)F-=.09*m*G*er/s.max;
   let B=brk*m*Math.min(cap*(bike?.78:.92),G*(bike?1.75:2.6)+down/m)*(1-.2*this.damage);this.absOn=0;
-  // ---- drift
-  const ok=v0>8&&this.gear>0&&!inp.hold&&this.off<4&&!this.grace,tap=!bike&&brk>.25&&thr>.3&&Math.abs(st)>.55;this.dX=Math.max(0,(this.dX||0)-dt);
-  if(!this.drift&&ok&&this.dX<=0&&(hb&&Math.abs(st)>.15||tap)){this.drift=Math.sign(st);this.dT=this.dC=this.dF=this.dE=0;this.dB=hb?0:1;this.dR+=this.drift*(bike?2.2:3.4)}
-  let D=this.drift,tgt,ay;if(D){const inn=st*D;this.dT+=dt;if(hb)this.dB=0;const held=hb||this.dB&&thr>.3&&inn>.12&&this.dT<9;this.dE=held?0:this.dE+dt;
-   this.dF=held&&inn<-.6?this.dF+dt:0;if(this.dF>.2){D=this.drift=-D;this.dF=0;this.dR+=D*2.6}
-   if(!ok||this.dE>.07){this.drift=D=0;this.dX=.16;if(ok&&this.dC>=DRIFT[0]){const l=this.dC>=DRIFT[2]?3:this.dC>=DRIFT[1]?2:1;this.bst=[0,.55,.95,1.5][l];this.onboost?.(l)}this.dC=0;this.snap=.32}}
-  this.snap=Math.max(0,(this.snap||0)-dt);const wb=Math.max(4.6,s.wb*1.55),hold=Math.min(1,v0*v0/((wb+v0*.07)*cap));
-  if(D){const inn=st*D,w=smooth(6,13,v0);this.dC+=dt*(.55+1.1*Math.abs(this.dA));tgt=D*w*(bike?.30+.16*inn:.50+.26*inn);ay=D*cap*hold*clamp(.56+.56*inn,-.08,1.12);B*=this.dB?.12:.6;F*=.78;B+=m*(1.2+2.6*Math.max(0,inn))*(thr>.4?1:1.9)}
-  else{const lg=Math.min(1,Math.abs(B)/(m*cap));ay=st*cap*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.05+.075*smooth(10,45,v0))*(1+.9*lg):0;if(hb&&v0>1&&Math.abs(st)<.15)B+=m*cap*.45}
-  const k=D?9.5:bike?9:11.5,z=D?.72:.9;if(rev||v0<3){this.dA=damp(this.dA,0,14,dt);this.dR=0}else{this.dR+=((tgt-this.dA)*k*k-2*z*k*this.dR)*dt;this.dA=clamp(this.dA+this.dR*dt,-1,1)}
+  // ---- cornering: one of three cores decides where the nose points (tgt, k, z), how hard the path bends (ay) and what it costs in speed
+  const ok=v0>8&&this.gear>0&&!inp.hold&&this.off<4&&!this.grace,lg=Math.min(1,Math.abs(B)/(m*cap));this.dX=Math.max(0,(this.dX||0)-dt);this.snap=Math.max(0,(this.snap||0)-dt);
+  const wb=Math.max(4.6,s.wb*1.55)*(as.arc===3?.8:1),hold=Math.min(1,v0*v0/((wb+v0*.07)*cap)),fire=()=>{if(this.dC>=DRIFT[0]){const l=this.dC>=DRIFT[2]?3:this.dC>=DRIFT[1]?2:1;this.bst=[0,.55,.95,1.5][l];this.onboost?.(l)}this.dC=0};
+  let D=0,tgt,ay,k,z;
+  if(as.arc===2){// Drift core. The tail is a pendulum: power, a dab of brake or the Drift button sets it loose, and the slide then lives on the throttle.
+   // The car goes where the nose and the power push it. Steering the other way straightens it, and with the button or brake held swings it through into the next slide. Lifting off lets it grip again.
+   const sp=smooth(7,15,v0),a0=Math.abs(this.dA),s0=Math.abs(st),mx=bike?.46:.90;this.pw=!this.ai&&thr>.7&&s0>.8&&v0<43?(this.pw||0)+dt:0;
+   if(!this.lo&&ok&&this.dX<=0&&(hb&&s0>.12||!this.ai&&brk>.2&&s0>.35||this.pw>.42)){this.lo=1;this.dS=0;this.dT=this.dE=this.dC=0;this.dR+=Math.sign(st)*(bike?1.7:2.7)}
+   if(this.lo){this.dT+=dt;const live=thr>.25||hb;this.dE=!live||a0<.21&&s0<.45&&this.dT>.35?this.dE+dt*(live?1:1.5):0;const sg=Math.sign(this.dA),over=this.dS&&sg!==this.dS&&!hb&&brk<.2;if(a0>.12)this.dS=sg;if(!ok||over||this.dE>.24){this.dS=0;this.lo=0;this.dX=.14;if(ok){fire();this.snap=.28}else this.dC=0}}
+   if(this.lo){const p=.58+.42*thr,out=st*mx*p*(hb?1.12:1);tgt=lerp(this.dA*(hb?.95:.58),out,smooth(0,.5,s0))*sp;k=bike?7.5:6.4;z=.60;ay=cap*hold*clamp(this.dA/(bike?.42:.80)*(.40+.24*thr)+st*.58,-1.28,1.28);
+    D=a0>.1?Math.sign(this.dA):Math.sign(st);this.dC+=dt*(.35+1.1*a0);F*=.92;B=B*.5+m*(.4+2.1*a0)*(thr>.4?1:1.9)}
+   else{ay=st*cap*.92*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.06+.12*smooth(10,45,v0))*(1+1.1*lg):0;k=8.5;z=.78}
+   this.drift=this.lo&&a0>.1?D:0}
+  else if(as.arc===3){// Grip core. The nose and the path are one: no slides, steering answers at once. The button is a pivot: brakes on the inside wheels drag the car round tight corners.
+   // Cornering hard winds up a slingshot that fires when the wheel comes back to centre.
+   this.pv=damp(this.pv||0,hb&&Math.abs(st)>.1&&ok?1:0,hb?16:9,dt);const pv=this.pv;ay=st*cap*Math.sqrt(1-.14*lg*lg)*hold*(1+.42*pv);tgt=v0>4&&!rev&&!bike?st*(.018+.26*pv):0;k=17;z=1;F*=1-.45*pv;B+=m*pv*(3+5*Math.abs(st));if(hb&&v0>1&&Math.abs(st)<.1)B+=m*cap*.4;
+   const load=v0>14&&ok?Math.abs(ay)/cap:0;this.cL=load>.5?load:0;if(this.cL){this.dC+=dt*(.25+.75*load)*(1+.5*pv);this.dE=0}else if(this.dC>0){this.dE+=dt;if(this.dE>.07){if(ok&&Math.abs(st)<.35)fire();else this.dC=0;this.dE=0}}}
+  else{// Arcade core. Hold the button to drift, release it to boost.
+   const tap=!bike&&brk>.25&&thr>.3&&Math.abs(st)>.55;if(!this.drift&&ok&&this.dX<=0&&(hb&&Math.abs(st)>.15||tap)){this.drift=Math.sign(st);this.dT=this.dC=this.dF=this.dE=0;this.dB=hb?0:1;this.dR+=this.drift*(bike?2.2:3.4)}
+   D=this.drift;if(D){const inn=st*D;this.dT+=dt;if(hb)this.dB=0;const held=hb||this.dB&&thr>.3&&inn>.12&&this.dT<9;this.dE=held?0:this.dE+dt;
+    this.dF=held&&inn<-.6?this.dF+dt:0;if(this.dF>.2){D=this.drift=-D;this.dF=0;this.dR+=D*2.6}
+    if(!ok||this.dE>.07){this.drift=D=0;this.dX=.16;if(ok)fire();this.dC=0;this.snap=.32}}
+   if(D){const inn=st*D,w=smooth(6,13,v0);this.dC+=dt*(.55+1.1*Math.abs(this.dA));tgt=D*w*(bike?.30+.16*inn:.50+.26*inn);ay=D*cap*hold*clamp(.56+.56*inn,-.08,1.12);B*=this.dB?.12:.6;F*=.78;B+=m*(1.2+2.6*Math.max(0,inn))*(thr>.4?1:1.9)}
+   else{ay=st*cap*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.05+.075*smooth(10,45,v0))*(1+.9*lg):0;if(hb&&v0>1&&Math.abs(st)<.15)B+=m*cap*.45}
+   k=D?9.5:bike?9:11.5;z=D?.72:.9}
+  // the two looser cores never carry the car right round: past 50 degrees to the road, turning further away fades out
+  if(as.arc>1&&v0>5&&!rev){const g=wrapAng(this.yaw-this.dA-Math.atan2(q.tx,q.tz)),b=Math.abs(g);if(b>.9&&b<2&&ay*g>0){const f=clamp(1-(b-.9)*2,0,1);ay*=f;tgt*=.4+.6*f}}
+  if(rev||v0<3){this.dA=damp(this.dA,0,14,dt);this.dR=0}else{this.dR+=((tgt-this.dA)*k*k-2*z*k*this.dR)*dt;this.dA=clamp(this.dA+this.dR*dt,-1.05,1.05)}
   // the bike has to roll into a corner before it turns; a quarter of the turn is there at once
   if(bike){const lt=clamp(Math.atan(ay/(G*1.05)),-1.03,1.03)*(D?.78:1),wn=lerp(15,10.5,smooth(20,80,v0));this.lr+=((lt-this.lean)*wn*wn-this.lr*wn*1.7)*dt;this.lean+=this.lr*dt;const f=Math.abs(lt)>.05?clamp(this.lean/lt,0,1.08):1;ay*=.45+.55*f}
   // ---- speed along the direction of travel
@@ -83,12 +101,12 @@ class Vehicle{
   this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
   const rough=(this.kerb?.5:0)+(this.off?1:0);this.bump=damp(this.bump,rough*(Math.random()-.5)*Math.min(1,v0/20),40,dt);this.y=q.y;const h0=this.hit;this.wall(q,bike?.35:s.wid/2,bike?.8:s.len/2-.25);
   if(!bike&&this.hit>=.02&&this.hit>=h0-.021&&Math.hypot(this.vx,this.vy)<vb*.999){// glance off barriers: keep most of the speed and follow the wall
-   const along=wrapAng(Math.atan2(q.tx,q.tz)+(Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0)-this.yaw),v1=Math.hypot(this.vx,this.vy);if(!rev&&v1>3&&Math.abs(along)<1){const g=Math.min(vb*.985,Math.max(v1,vb*Math.cos(along)*.97)),e=along*.14;this.yaw=wrapAng(this.yaw+e);this.vx=g;this.vy=0;this.dA=this.dR=0;this.drift=0;this.dC=0;this.dX=.3;this.r=0}}}
+   const along=wrapAng(Math.atan2(q.tx,q.tz)+(Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0)-this.yaw),v1=Math.hypot(this.vx,this.vy);if(!rev&&v1>3&&Math.abs(along)<1){const g=Math.min(vb*.985,Math.max(v1,vb*Math.cos(along)*.97)),e=along*.14;this.yaw=wrapAng(this.yaw+e);this.vx=g;this.vy=0;this.dA=this.dR=0;this.drift=this.lo=0;this.dC=0;this.dX=.3;this.r=0}}}
 }
 // arcade tyres and engine, compared with the simulated ones, and the seconds of slide that charge each boost stage
 // nitro stages 1 to 3 and perfect: seconds from a full bottle, push, flame size
 export const NOS=[0,[5.5,.8,.78],[3.9,1.2,.95],[2.8,1.65,1.12],[5.2,1.75,1.2]];
-export const ARC=1.42,PUSH=1.34,DRIFT=[.75,1.7,3];
+export const CORE=[,{cap:1.42,push:1.34,st:26},{cap:1.46,push:1.40,st:19},{cap:1.95,push:1.50,st:40}],DRIFT=[.75,1.7,3];
 export class Car extends Vehicle{
  constructor(...a){super(...a)}
  reset(s,d,v=0){const p=this.T.pos(s,d);this.hc=1;Object.assign(this,{x:p.x,z:p.z,y:p.y,yaw:p.yaw,vx:v,vy:0,r:0,delta:0,thr:0,brk:0,gear:1,rpm:this.spec.idle,shiftT:0,ax:0,ay:0,pitch:0,roll:0,hint:p.o.i,crashed:0,hit:0,bump:0,slopeP:0,bankR:0,spin:0});this.hk=.00026;this.hc=1;
@@ -220,10 +238,10 @@ export class Bike extends Vehicle{
  crash(v){if(this.crashed||this.grace)return;this.crashed=1;this.crashT=0;this.r+=(Math.random()-.5)*2+Math.sign(this.lean)*1.4;this.oncrash?.(v)}
  wall(q,hw){this.hit=Math.max(0,this.hit-.02);const o=q.d>q.wl-hw?q.d-q.wl+hw:q.d<-q.wr+hw?q.d+q.wr-hw:0;if(!o)return;const sg=Math.sign(o),nx=q.tz*sg,nz=-q.tx*sg;this.x-=nx*Math.abs(o);this.z-=nz*Math.abs(o);
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),bx=sy*nx+cy*nz,by=cy*nx-sy*nz,vn=this.vx*bx+this.vy*by;if(vn<=0)return;this.vx-=1.15*vn*bx;this.vy-=1.15*vn*by;if(vn>1){this.hit=Math.min(1,vn/10);this.onhit?.(vn,this.x,this.z)}
-  if(!this.crashed){if(vn>(this.as.arc?15:6.5)&&!this.grace)this.crash(vn);else{const fw=!this.as.arc&&Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0,al=wrapAng(Math.atan2(q.tx,q.tz)+fw-sg*(fw?-.06:.06)-this.yaw);this.yaw=wrapAng(this.yaw+clamp(al,-.1,.1));const sp=Math.hypot(this.vx,this.vy)*(1-Math.min(.25,vn*.018));this.dA=this.dR=this.drift=this.dC=0;this.vx=sp;this.vy=0;this.lean*=.8}}}
+  if(!this.crashed){if(vn>(this.as.arc?15:6.5)&&!this.grace)this.crash(vn);else{const fw=!this.as.arc&&Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0,al=wrapAng(Math.atan2(q.tx,q.tz)+fw-sg*(fw?-.06:.06)-this.yaw);this.yaw=wrapAng(this.yaw+clamp(al,-.1,.1));const sp=Math.hypot(this.vx,this.vy)*(1-Math.min(.25,vn*.018));this.dA=this.dR=this.drift=this.lo=this.dC=0;this.vx=sp;this.vy=0;this.lean*=.8}}}
 }
 // what the AI (and the braking guide) can expect from a vehicle right now
-export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=s.mu*(arc?mu*ARC*.95:simGrip(mu)*.94),PW=arc?PUSH:1;const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
+export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=s.mu*(arc?mu*(CORE[arc]||CORE[1]).cap*(arc===2?.87:.95):simGrip(mu)*.94),PW=arc?(CORE[arc]||CORE[1]).push:1;const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
  function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R*PW)}return b}
  for(let v=0;v<=110;v+=2)pw.push(force(v)/m-.6*s.cda*v*v/m);
  const N=v=>M*(G+A*v*v)*Math.max(.6,1-.05*A*v*v/G);
