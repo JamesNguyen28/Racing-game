@@ -4,7 +4,7 @@ const NZ=256,nz=new Uint8Array(NZ*NZ);{let s=1337;for(let i=0;i<nz.length;i++){s
 export const noiseTex=new THREE.DataTexture(nz,NZ,NZ,THREE.RedFormat,THREE.UnsignedByteType);noiseTex.wrapS=noiseTex.wrapT=THREE.RepeatWrapping;noiseTex.magFilter=noiseTex.minFilter=THREE.LinearFilter;noiseTex.unpackAlignment=1;noiseTex.needsUpdate=true;
 const white=new THREE.DataTexture(new Uint8Array([255,255,0,0]),1,1);white.needsUpdate=true;
 // uniforms every world shader reads
-export const GU={tNz:{value:noiseTex},uWater:{value:0},uSnow:{value:0},uDry:{value:0},uLamp:{value:0},uT:{value:0},uRain:{value:0},uNight:{value:0},uSun:{value:1},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},tRefl:{value:null},uRefl:{value:0},uRM:{value:new THREE.Matrix4()},
+export const GU={tNz:{value:noiseTex},uWater:{value:0},uSnow:{value:0},uGale:{value:0},uDry:{value:0},uLamp:{value:0},uT:{value:0},uRain:{value:0},uNight:{value:0},uSun:{value:1},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},tRefl:{value:null},uRefl:{value:0},uRM:{value:new THREE.Matrix4()},
  tBk:{value:white},uBk:{value:new THREE.Vector4(0,0,1e-6,1e-6)},uShC:{value:new THREE.Vector3(0,0,1)}};
 export const N2=`uniform highp sampler2D tNz;
 float sqX(float x){return x*x;}

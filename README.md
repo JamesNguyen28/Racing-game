@@ -44,12 +44,17 @@ Start the installed app once while online. After that it needs no connection.
 
 Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt (Settings). A thumb can slide from one button to the next.
 
+## Graphics
+
+Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**: light bounces between surfaces, parts cast small contact shadows, the dry road reflects cars and lamps at shallow angles, edges are smoothed over several frames, and the picture goes through a camera lens with exposure that adapts and a blurred background in the garage and photo mode. It needs a strong graphics chip. The game lowers its resolution by itself when frames take too long.
+
 ## How the weather works
 
 - **Season, latitude and hour** set the real sun position, air temperature and track temperature.
 - **Rain** builds a water film in millimetres. It drains, evaporates and is cleared from the racing line by traffic. Puddles in the road shader and in the tyre model come from the same function, so what you see is what you feel.
 - **Tyres** have a surface and a core temperature. Sliding heats them; air, water and speed cool them. Each compound has its own temperature window and its own grip curve against water depth. Too much speed on standing water aquaplanes.
 - In the wet, the rubbered racing line is slightly slippier than the rest of the road, as in real life.
+- **Snowstorm** is the hardest weather: gusts push the car sideways, snow streams across the road and it is hard to see far. Tunnels give shelter. Fit winter tyres.
 - Rivals obey the same grip numbers.
 
 ## Racing
@@ -58,12 +63,13 @@ Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt
 - **Handling** has four modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Drift** has a loose tail: hold the steering on full power, dab the brake or press the button and the car slides, then steer and hold it on the throttle. Opposite steering straightens it; with the button held it swings into the next slide. **Grip** corners on rails: no slides, and the button becomes a pivot for very tight turns. Hard cornering charges a slingshot that fires when you straighten up. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. Each keeps its own lap records and ghosts.
 - **Drifting** (Arcade): above 40 km/h, hold Drift and steer. Hold the steering to set the line, and steer fully the other way to swing the slide over. Let go of Drift to straighten up with a boost. The longer the slide, the bigger the boost, in three stages. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
 - **Gears and throttle** are in the Race tab and Settings. Gears can be automatic or manual, with Gear + and Gear - buttons on touch screens. On touch screens the throttle is manual by default: nothing moves until you hold Go.
-- **My cars** (Machine tab) loads a `.glb` model, or a `.zip` containing one. The game finds the wheels, scale and exhausts itself. The file stays in that browser and is never uploaded.
+- **My cars** (Machine tab) loads a `.glb` model, or a `.zip` containing one. The game finds the wheels, scale and exhausts itself. The file stays in that browser and is never uploaded. "Drives like" picks its physics, including a 1,001 hp hybrid supercar with driven front wheels.
 - **Đèo Mây** is a 4.3 km mountain road: a climb to the summit, then six linked hairpins down past lanterns and timber houses. Choosing it sets the time to 21:30; change it in the Conditions tab. In Arcade, the best drift score for one lap is saved for each track and vehicle.
 - **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
-- **Nitro**: tap once to light it and it burns until the bottle is empty or you brake. Tap again for stage 2 and 3: more push, shorter burn. While stage 1 burns, tap inside the purple window on the gauge for a perfect nitro: top power at the slow burn rate. Drifts, near misses and slipstreams refill it. Turn it off in the Race tab; lap records are kept separately with it on and off.
+- **Nitro**: tap once to light it and it burns until the bottle is empty or you brake. Tap again for stage 2 and 3: more push, shorter burn. While stage 1 burns, tap inside the purple window on the gauge for a perfect nitro: top power at the slow burn rate. The gauge sits above the road ahead; in the window it lights up, says "Tap now", beeps and buzzes. Drifts, near misses, slipstreams and nitro strips refill it. Turn it off in the Race tab; lap records are kept separately with it on and off.
 - **Tracks** are grouped by handling. Monaco, Hanoi, Le Mans and Spa are general: the three arcade modes get a wider road there wherever the surroundings leave room, and Simulation keeps the real width. Vịnh Ngọc and Sài Gòn Neon are made for Arcade, Đèo Mây, Cảng Sóng and Rừng Phong for Drift, Cyclone Bowl and Edelhorn for Grip, Valdora and Nordwald for Simulation. Picking one of these also picks its handling; the Race tab changes it back.
 - **Style** (Machine tab), all free: any body colour, seven paint finishes, wheel colours, underglow, nitro and tyre smoke colours, race number, stripes on or off. Saved for each machine.
+- **Nitro strips** lie on the road at Monaco, Hanoi, Le Mans and Spa, seven to eighteen to a lap: after corners on the clean exit, and off the racing line on the straights. Each gives a third of a bottle and is spent for six seconds. They are the blue dots on the map. Rivals use them too.
 - **Drift grades**: a finished slide is graded Good, Great or Perfect and refills the nitro.
 - **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
 - **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
@@ -138,6 +144,8 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/fleet.js` | Instanced rivals and wheels, far car bodies |
 | `src/open.js` | Single-seater and superbike: materials, liveries, cockpit, rider |
 | `src/vehicles.js` | Builds each vehicle, wheels |
+| `src/xp.js` | Experimental graphics: bounced light, contact shadows, road reflections, temporal anti-aliasing, lens |
+| `src/pads.js` | Nitro strips: where they go and how they look |
 | `src/paint.js` | Gloss paint and rain drops |
 | `src/garage.js` | My cars: reads and stores models you load |
 | `src/clouds.js` | Volumetric clouds |

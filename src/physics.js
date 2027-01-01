@@ -165,6 +165,7 @@ export class Car extends Vehicle{
   // gravity on gradient and banking
   const hx=sy*q.tx+cy*q.tz,hl=cy*q.tx-sy*q.tz;FX-=m*G*(q.slope*hx);FY-=m*G*(q.slope*hl);FY+=m*G*q.bank*hx*.9;
   if(C.cur.storm>.3)FY+=C.cur.storm*Math.sin(performance.now()*.0011)*Math.sin(performance.now()*.00037)*260*Math.min(1,v/40);
+  if(C.cur.gale>.02){const[wx,wz]=C.wind(),k=m*.031;FX+=k*(wx*sy+wz*cy)*.5;FY+=k*(wx*cy-wz*sy)*Math.min(1,v/12)}
   if(as.esc&&v>8&&!hb){const rt=clamp(this.vx*this.delta/(s.wb*(1+v*v*.0003)),-latCap/v,latCap/v),over=Math.abs(this.r)>Math.abs(rt)||this.r*rt<0;MZ+=(over?1:.25)*clamp((rt-this.r)*s.Iz*3.2*as.esc,-s.Iz*3.5,s.Iz*3.5)*Math.min(1,this.mu0)}
   if(inp.hold&&v<3){FX=-this.vx*m*8;FY=-this.vy*m*8}
   const ax=FX/m,ay=FY/m;this.vx+=(ax+this.vy*this.r)*dt;this.vy+=(ay-this.vx*this.r)*dt;this.r+=MZ/s.Iz*dt;if(v<1.5)this.r*=1-dt*6;

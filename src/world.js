@@ -21,7 +21,7 @@ const inject=(m,o)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU,o.uniform
    wpX=instanceMatrix*wpX;
    #endif
    vWP=(modelMatrix*wpX).xyz;`);
-  s.fragmentShader='uniform float uWater,uSnow,uDry,uLamp,uT,uRain,uNight,uSun,uRefl;uniform vec3 uSunDir,uSunCol;uniform sampler2D tRefl;uniform mat4 uRM;varying vec3 vWP;vec4 bkv;\n'+N2+BK+(o.fp||'')+'\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nbkv=bkAt(vWP);\n'+(o.col||'')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(o.rough||'')).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(o.nrm||'')).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(o.emi||'')).replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(o.nobk?'':BK_APPLY)+(o.ao||'')).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+(o.met||''))};m.customProgramCacheKey=()=>o.key;return m};
+  s.fragmentShader='uniform float uGale,uWater,uSnow,uDry,uLamp,uT,uRain,uNight,uSun,uRefl;uniform vec3 uSunDir,uSunCol;uniform sampler2D tRefl;uniform mat4 uRM;varying vec3 vWP;vec4 bkv;\n'+N2+BK+(o.fp||'')+'\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nbkv=bkAt(vWP);\n'+(o.col||'')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(o.rough||'')).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(o.nrm||'')).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(o.emi||'')).replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(o.nobk?'':BK_APPLY)+(o.ao||'')).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+(o.met||''))};m.customProgramCacheKey=()=>o.key;return m};
 
 const POOL=`float lampPool(float s){float a=abs(fract(s/34.)-.5)*34.;return .22+.95*exp(-a*a/130.);}\n`;
 const LC='vec3(1.,.87,.68)';
@@ -58,7 +58,8 @@ export class World{
    float sf=min(S,${this.T.len.toFixed(1)}-S);if(sf<.9&&aL<HW-.3){float ck=mod(floor((S>100.?S-${this.T.len.toFixed(1)}:S)/.45+8.)+floor(L/.45+90.),2.);diffuseColor.rgb=mix(vec3(.04),vec3(.8),ck);}
    gW=clamp(uWater*(1.-.8*uDry*exp(-sqX((L-vR.z)/1.7)))*(1.-vT),0.,4.);gR=texture2D(map,vMapUv).a;gP=clamp(puddle(S,L)+(gR-.72)*.5*step(.03,uWater),0.,1.);
    float damp1=smoothstep(.02,.45,gW*(.6+.8*gP));diffuseColor.rgb*=1.-.5*damp1;
-   float rut=exp(-sqX((abs(L-vR.z)-.8)/.42));gS=uSnow*(1.-vT)*smoothstep(.0,.25,uSnow*1.35-rut*.62-(.3*(1.-uSnow)+.3)*nX(vec2(L*.9,S*.35)));
+   float rut=exp(-sqX((abs(L-vR.z)-.8)/.42));gS=uSnow*(1.-vT)*smoothstep(.0,.25,uSnow*1.35-rut*(.62-.14*uGale)-(.3*(1.-uSnow)+.3)*nX(vec2(L*.9,S*.35)));
+   if(uGale>.01){float wa=dot(vWP.xz,vec2(.92,.39)),wb=dot(vWP.xz,vec2(-.39,.92))+nX(vWP.xz*.09)*2.5;float sk=nX(vec2(wa*.07-uT*1.5,wb*.62))*.62+nX(vec2(wa*.2-uT*3.9,wb*1.9))*.38;gS=max(gS,uGale*(1.-vT)*smoothstep(.5,.74,sk)*.85);}
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.86+.16*mid),gS*.95);`,
    rough:`float film=smoothstep(.02,.35,gW),pd=smoothstep(.62,.2,1.-gP)*smoothstep(.12,1.1,gW)+smoothstep(1.4,3.2,gW)*.7;pd=clamp(pd,0.,1.);roughnessFactor=.42+.56*gR-.16*exp(-sqX((abs(L-vR.z)-.78)/.4));roughnessFactor=mix(roughnessFactor,.3,film);roughnessFactor=mix(roughnessFactor,.055,pd);roughnessFactor=mix(roughnessFactor,.9,gS);`,
    nrm:`{float k=clamp(film*.55+pd,0.,1.)*(1.-gS);vec3 up=normalize(vNormal);normal=normalize(mix(normal,up,k));if(uRain>.05&&pd>.05){vec2 q=vWP.xz*3.2;float rp=0.;for(int i=0;i<2;i++){vec2 c=floor(q),f=fract(q)-.5;float h=hX(c+float(i)*7.),t=fract(uT*1.3+h);float d=length(f-(vec2(h,fract(h*7.))-.5)*.5);rp+=sin((d-t*.6)*34.)*smoothstep(.1,.0,abs(d-t*.6))*(1.-t);q=q*1.37+3.1;}normal=normalize(normal+vec3(rp*.16*uRain*pd));}}`,
@@ -141,7 +142,11 @@ export class World{
    if(mon&&A>200&&r()<.7)ROOF.box(cx,y1+1.1,cz,4+r()*4,2.2,3+r()*4,r()*3,col('#d9d3c6'))}
   for(const k in by)this.add(by[k].mesh(this.fac[k]));this.add(ROOF.mesh(this.std));for(const k in LG)this.add(LG[k].mesh(this.std));
   this.stands();}
- stand(x,y,z,yaw,len,rows,roof=true,B=this.sB){const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,h,b)=>[x+c*a+s*b,y+h,z-s*a+c*b],D=rows*.85,Ht=rows*.52,l=len/2,so=this.sol.push([[P(-l,0,0),P(l,0,0),P(l,0,-rows*.85),P(-l,0,-rows*.85)].map(q=>[q[0],q[2]]),y+rows*.52+1]),g=col('#a8adb1'),w=col('#e6e6e2');// faces +b=0 toward track, climbs to b=-D
+ // keep a stand clear of every stretch of road it could touch: trim it, slide it back, or leave it out
+ fit(x,z,yaw,len,rows){const T=this.T,c=Math.cos(yaw),s=Math.sin(yaw),l=len/2,free=(a,b)=>{const X=x+c*a+s*b,Z=z-s*a+c*b;let ok=true;T.near(X,Z,45,(q,d)=>{if(!ok)return;const dx=X-T.x[q],dz=Z-T.z[q];if(Math.abs(dx*T.tx[q]+dz*T.tz[q])>T.ds*1.5)return;const L=dx*T.tz[q]-dz*T.tx[q];if(L<T.wl[q]+.5&&L>-T.wr[q]-.5)ok=false});return ok};
+  let best=null,bs=0;const m=Math.max(1,Math.round(len));for(let k=0;k<=6;k++){const o=-k*.8,dep=[];for(let i=0;i<=m;i++){const a=-l+len*i/m;let r=0;if(free(a,o))for(r=1;r<=rows&&free(a,o-r*.85);)r++;dep.push(Math.max(0,r-1))}for(const R of new Set([rows,Math.round(rows*.75),Math.round(rows*.5),5])){if(R<4||R>rows)continue;for(let i=0;i<=m;i++){if(dep[i]<R)continue;let j=i;while(j<m&&dep[j+1]>=R)j++;const w=(j-i)*len/m,sc=w*R*(1-k*.03);if(w>=Math.min(12,len*.8)&&sc>bs){bs=sc;best=[o,-l+len*(i+j)/2/m,w,R]}i=j}}if(k===0&&best&&best[2]>=len-.01&&best[3]===rows)break}
+  return best&&[x+c*best[1]+s*best[0],z-s*best[1]+c*best[0],best[2],best[3]]}
+ stand(x,y,z,yaw,len,rows,roof=true,B=this.sB){const ft=this.fit(x,z,yaw,len,rows);if(!ft)return;[x,z,len,rows]=ft;roof=roof&&rows>9;const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,h,b)=>[x+c*a+s*b,y+h,z-s*a+c*b],D=rows*.85,Ht=rows*.52,l=len/2,so=this.sol.push([[P(-l,0,0),P(l,0,0),P(l,0,-rows*.85),P(-l,0,-rows*.85)].map(q=>[q[0],q[2]]),y+rows*.52+1,'stand']),g=col('#a8adb1'),w=col('#e6e6e2');// faces +b=0 toward track, climbs to b=-D
   // stepped rows with benches, and people on them
   const R=this.rc,team=Math.floor(R()*8),sc=col(['#2f4f86','#9c2b2b','#6d7278','#2f6b4f'][Math.floor(R()*4)]),tr=col('#9a9d9f'),rs=col('#8a8d90'),fill=(this.q.tier<1?.45:this.q.tier<2?.66:.8)*(.75+R()*.3),cr=this.crowd;let hole=0;
   for(let j=0;j<rows;j++){const h=1.3+j*.52,b0=-j*.85,b1=b0-.85;if(j)B.quad(P(-l,h-.52,b0),P(l,h-.52,b0),P(l,h,b0),P(-l,h,b0),undefined,rs);B.quad(P(-l,h,b0),P(l,h,b0),P(l,h,b1),P(-l,h,b1),undefined,tr);B.quad(P(-l,h+.43,b0-.44),P(l,h+.43,b0-.44),P(l,h+.43,b0-.8),P(-l,h+.43,b0-.8),undefined,sc);B.quad(P(-l,h+.36,b0-.44),P(l,h+.36,b0-.44),P(l,h+.43,b0-.44),P(-l,h+.43,b0-.44),undefined,sc)}
@@ -279,7 +284,7 @@ export class World{
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }`});const o=new THREE.Mesh(g,m);o.frustumCulled=false;this.add(o)}
- update(dt,env,cond){const c=cond.cur;GU.uT.value+=dt;GU.uWater.value=cond.water;GU.uSnow.value=cond.snowD;GU.uDry.value=cond.dryline;GU.uRain.value=c.rain;GU.uNight.value=smooth(.12,.75,env.night+c.rain*.18);GU.uLamp.value=env.lamps*.95;
+ update(dt,env,cond){const c=cond.cur;GU.uT.value+=dt;GU.uWater.value=cond.water;GU.uSnow.value=cond.snowD;GU.uGale.value=c.gale;GU.uDry.value=cond.dryline;GU.uRain.value=c.rain;GU.uNight.value=smooth(.12,.75,env.night+c.rain*.18);GU.uLamp.value=env.lamps*.95;
   const l=env.lamps;this.lampM.color.setRGB(.5+7*l,.5+6.4*l,.5+5.4*l);if(this.lanM)this.lanM.color.setScalar(this.ext==='neon'?.35+.75*l:.4+1.25*l);if(this.cloudU){const U=this.cloudU,f=env.u.uFog.value;U.uC.value.copy(f).multiplyScalar(1.25).addScalar(.012);U.uT.value+=dt}if(this.wheelSpin)this.wheelSpin.rotation.z+=dt*.05;
   const u=this.mtU,fg=env.u.uFog.value,lum=(fg.r+fg.g+fg.b)/3;u.uFog.value.copy(fg);u.uSD.value.copy(env.L);u.uSC.value.copy(env.sun.color).multiplyScalar(env.sun.intensity);u.uAm.value.setRGB(lum*.5,lum*.53,lum*.6);u.uSn.value=cond.snowD;u.uH.value=env.scene.fog.density;GU.uSunDir.value.copy(env.L);GU.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity*.55)}
  // secondary views (paint reflections, wet road) use the tree cards only
