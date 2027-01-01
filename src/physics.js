@@ -136,7 +136,9 @@ export class Car extends Vehicle{
   if(inp.hold)this.rpm=damp(this.rpm,lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr,6,dt);
   let Tw=Te*gr*.92;// traction control
   this.tcOn=0;if(as.tc&&Te>0){const sl=Math.max(W[2].sr,W[3].sr)*Math.sign(gr);const l=lerp(1.9,1.0,as.tc);if(sl>l){const cut=clamp(1-(sl-l)*2.2,.04,1);Tw*=cut;this.tcOn=1}const beta=Math.abs(Math.atan2(this.vy,Math.max(3,Math.abs(this.vx))));if(as.esc&&beta>.1)Tw*=clamp(1-(beta-.1)*3.5*as.esc,.15,1)}
-  const tf=Tw>0?s.awd*smooth(20,40,v)+(s.awd?.04:0):0,lock=(W[2].w-W[3].w)*(thr>.1?90:45);
+  // the front motors watch their own tyres: what the steering already uses up is not offered to the drive
+  let fl=1;if(s.awd&&Tw>0){const u=Math.max(Math.hypot(W[0].sr,W[0].sa),Math.hypot(W[1].sr,W[1].sa));fl=this.fd=damp(this.fd??1,clamp(1-(u-.55)*2.2,0,1),u>.55?60:10,dt)}
+  const tf=Tw>0?(s.awd*smooth(20,40,v)+(s.awd?.04:0))*fl:0,lock=(W[2].w-W[3].w)*(thr>.1?90:45);
   const drv=[Tw*tf/2,Tw*tf/2,Tw*(1-tf)/2-lock,Tw*(1-tf)/2+lock];
   const Bmax=m*G*s.mu*SIM*s.R*1.32*s.brake;const hb=inp.hb?1:0;
   const cd=Math.cos(this.delta),sd=Math.sin(this.delta);let FX=0,FY=0,MZ=0,muS=0;this.absOn=0;this.slipMax=0;this.off=0;
@@ -246,4 +248,5 @@ export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',
  function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R*PW)}return b}
  for(let v=0;v<=110;v+=2)pw.push(force(v)/m-.6*s.cda*v*v/m);
  const N=v=>M*(G+A*v*v)*Math.max(.6,1-.05*A*v*v/G);
- return{top:Math.min(top,100),lat:v=>N(v)*(bike?(arc?.93:.76):.9),brk:v=>Math.min(N(v)*.9,bike?(arc?14:9.4):99)+.6*s.cda*v*v/m,acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58))}}}
+ return{top:Math.min(top,100),lat:v=>N(v)*(bike?(arc?.93:.76):.9),brk:v=>Math.min(N(v)*.9,bike?(arc?14:9.4):99)+.6*s.cda*v*v/m,// net push with engine boost k (nitro or a corner boost): same traction limit, same drag
+  drive:(v,k)=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),dr=.6*s.cda*v*v/m,p=(lerp(pw[f],pw[f+1],i-f)+dr)*(1+(arc?.75:.55)*k)-dr;return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58)*(1+.25*k))},acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58))}}}

@@ -74,7 +74,7 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 - **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
 - **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
 - **Phones** are played sideways. Holding one upright pauses the game and asks you to turn it. On Android, starting a race also goes full screen.
-- **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
+- **Rivals** play by your rules: the same nitro tank with the same stages and perfect window, the same boosts for drifting or hard cornering, the same slipstream and nitro strips. Difficulty sets how well they use them, how close to the limit they drive, how late they brake, how hard they attack and defend, how much room they leave and how often they make mistakes. Before each race the game works out a good driver's lap for that track, machine and handling mode and tunes the field against it, so a level is about as hard everywhere. They are never sped up because you are ahead; on Easy and Medium a leader far in front eases off a little.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
 ## Graphics settings
@@ -130,7 +130,7 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/track.js` | Track list and groups, centreline, barriers, racing-line solver, speed profile |
 | `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
 | `src/physics.js` | Four-wheel car model, arcade model for cars and motorbike (`arcade`, with one block per core and its numbers in `CORE`), motorcycle model, tyre heat and wear |
-| `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
+| `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `LV` holds what each difficulty does |
 | `src/ghost.js` | Best-lap recording and ghost car |
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
 | `src/world.js`, `src/env.js`, `src/textures.js` | Scenery, sky, light, rain, generated textures |
