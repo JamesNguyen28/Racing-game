@@ -9,7 +9,7 @@ export const VEHICLES={
   cda:.86,clf:2.0,clr:2.35,mu:1.62,brake:1.15,bb:.70,steer:.36,shift:.04,colors:['#f4f4f0','#c20e14','#0f4c9c','#14181b','#e5772b','#5b7f2b']},
  formula:{id:'formula',name:'Vélan F-01',cls:'Single-seater',kind:'car',power:'820 hp',blurb:'Savage acceleration and braking. Cold or wet tyres will punish you.',
   m:760,Iz:1050,wb:3.4,cgf:.455,cgh:.3,track:1.6,R:.36,tw:.36,len:5.4,wid:2.0,torque:tq(560,9500,12500),idle:3500,max:12500,gears:[2.95,2.25,1.82,1.5,1.27,1.1,.96,.86],fd:4.25,drive:'r',awd:0,
-  cda:1.12,clf:2.55,clr:2.9,mu:1.72,brake:1.4,bb:.69,steer:.34,shift:.03,colors:['#e5772b','#0f4c9c','#c20e14','#f4f4f0','#0d7a5f','#14181b']},
+  cda:1.12,clf:2.55,clr:2.9,mu:1.72,brake:1.4,bb:.69,steer:.34,shift:.03,colors:['#5a2bc8','#e5772b','#c20e14','#f4f4f0','#0d7a5f','#14181b']},
  bike:{id:'bike',name:'Kestrel RR 1000',cls:'Superbike',kind:'bike',power:'225 hp',blurb:'Lean to 60°, fight wheelies, brake early. The rider falls if you ask too much.',
   m:255,wb:1.44,cgh:.62,cgf:.5,R:.32,tw:.2,len:2.1,wid:.75,track:.4,torque:tq(118,11500,14500),idle:1500,max:14500,gears:[2.6,2.05,1.72,1.48,1.3,1.18],fd:4.9,
   cda:.5,clf:.05,clr:.03,mu:1.52,colors:['#c20e14','#0f4c9c','#f2b705','#14181b','#0d7a5f','#f4f4f0']}};

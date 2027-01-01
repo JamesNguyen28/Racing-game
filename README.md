@@ -42,7 +42,7 @@ Start the installed app once while online. After that it needs no connection.
 | Racing line | L | |
 | Pause, change weather | P or Esc | Menu |
 
-Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
+Touch: hold Go, Brake, Drift and Nitro; steer with buttons, a slider or tilt (Settings). A thumb can slide from one button to the next.
 
 ## How the weather works
 
@@ -55,8 +55,10 @@ Touch: on-screen pedals with buttons, a slider or tilt steering (Settings).
 ## Racing
 
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
-- **Handling** has two modes in the Race tab. **Arcade** (the default) has more grip and quicker steering, and cannot spin. **Simulation** is the full tyre model with Casual, Sport and Pro aids. Each keeps its own lap records and ghosts.
-- **Drifting** (Arcade): above 40 km/h, steer and press the handbrake. Steering then sets the angle and the line; steer the other way or lift off to straighten up. Braking and accelerating together while steering also starts a slide. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
+- **Handling** has two modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. Each keeps its own lap records and ghosts.
+- **Drifting** (Arcade): above 40 km/h, hold Drift and steer. Hold the steering to set the line, and steer fully the other way to swing the slide over. Let go of Drift to straighten up with a boost. The longer the slide, the bigger the boost, in three stages. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
+- **Gears and throttle** are in the Race tab and Settings. Gears can be automatic or manual, with Gear + and Gear - buttons on touch screens. On touch screens the throttle is manual by default: nothing moves until you hold Go.
+- **My cars** (Machine tab) loads a `.glb` model, or a `.zip` containing one. The game finds the wheels, scale and exhausts itself. The file stays in that browser and is never uploaded.
 - **Đèo Mây** is a 4.3 km mountain road: a climb to the summit, then six linked hairpins down past lanterns and timber houses. Choosing it sets the time to 21:30; change it in the Conditions tab. In Arcade, the best drift score for one lap is saved for each track and vehicle.
 - **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
 - **Nitro** gives up to 60% more power for 4.5 seconds from a full bottle. It refills slowly as you drive, faster in a slipstream. Rivals use it on the straights too. Turn it off in the Race tab; lap records are kept separately with it on and off.
@@ -101,6 +103,8 @@ Motion blur has its own switch in Settings.
 | HDR lighting | The live sky is captured into an HDR environment map, so reflections follow the hour and weather |
 | Subsurface scattering | Leaves and grass glow when the sun is behind them |
 | Particles | `Particles` and `Splash` in `fx.js`, animated on the GPU |
+| Volumetric clouds | `clouds.js`: clouds marched through 3D noise made on the GPU, redrawn a strip at a time (Medium and up) |
+| Exhaust smoke, nitro light | `exhaust` in `main.js`, `Flames` in `fx.js` |
 | Volumetric fog | `Volume` in `fx.js`: marched through the shadow map, so trees and buildings cut shafts through it |
 | Motion blur, ACES tone mapping | `Post` in `fx.js` |
 
@@ -110,7 +114,7 @@ Motion blur has its own switch in Settings.
 |---|---|
 | `src/track.js` | Centreline, barriers, racing-line solver, speed profile |
 | `src/conditions.js` | Weather, water balance, temperatures, tyre compounds |
-| `src/physics.js` | Four-wheel car model, arcade car model (`arcade`), motorcycle model, tyre heat and wear |
+| `src/physics.js` | Four-wheel car model, arcade model for cars and motorbike (`arcade`), motorcycle model, tyre heat and wear |
 | `src/ai.js` | Rivals (`plan`, `update`) and the autopilot. `ERR` sets how often each difficulty makes mistakes |
 | `src/ghost.js` | Best-lap recording and ghost car |
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
@@ -118,12 +122,15 @@ Motion blur has its own switch in Settings.
 | `src/crowd.js` | Spectators: instanced models in three levels of detail, far cards drawn from the same models, clothing and animation shaders |
 | `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
 | `src/closed.js` | Halcyon GT and Aubrac prototype: materials, liveries, cockpit, arms |
-| `tools/car/` | The modelling scripts for both cars (Python with Blender's `bpy`). `build.py` makes the surfaces, `bake.mjs` packs them. `people.py` models the spectators |
+| `tools/car/` | The modelling scripts for the vehicles (Python with Blender's `bpy`). `build.py` makes the GT and prototype, `f1.py` the single-seater, `moto.py` the superbike, `bake.mjs` packs them. `people.py` models the spectators |
 | `src/shared.js` | Noise, shared shader uniforms, scratch pools |
 | `src/bake.js` | Height map, light baking, occlusion culling |
 | `src/sheet.js` | Trim sheet painter |
 | `src/fleet.js` | Instanced rivals and wheels, far car bodies |
-| `src/vehicles.js` | Single-seater, superbike, cockpits, wheels |
+| `src/open.js` | Single-seater and superbike: materials, liveries, cockpit, rider |
+| `src/vehicles.js` | Builds each vehicle, wheels |
+| `src/garage.js` | My cars: reads and stores models you load |
+| `src/clouds.js` | Volumetric clouds |
 | `src/assets.js`, `src/assets/` | Asset loader and baked models and textures |
 | `src/audio.js` | Synthesised engine, tyre, wind and rain sound |
 | `src/fx.js` | Post-processing (ambient occlusion, bloom, motion blur, sun shafts), wet-road mirror, live paint reflections, particles, volumetric fog |

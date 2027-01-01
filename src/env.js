@@ -1,5 +1,5 @@
 import*as THREE from'three';
-import{clamp,lerp,smooth,damp}from'./util.js';import{GU,tmpC}from'./shared.js';
+import{clamp,lerp,smooth,damp}from'./util.js';import{GU,tmpC}from'./shared.js';import{Clouds,SKY}from'./clouds.js';
 const C=h=>new THREE.Color(h),grey1=new THREE.Color(),amb=new THREE.Color(),nite=new THREE.Color('#1a1613');
 // Soft shadows. High: percentage-closer soft shadows - find the blocker, then widen a 12-tap rotated disc with its distance. Medium: a fixed 5-tap disc.
 const PCF0=THREE.ShaderChunk.shadowmap_pars_fragment;
@@ -17,9 +17,9 @@ const KEY=[[-18,C('#03050b'),C('#0a0f1c'),C('#8fa8d8'),.16],[-9,C('#0a1330'),C('
 export class Env{
  constructor(renderer,scene,def,q){
   this.r=renderer;this.scene=scene;this.def=def;this.q=q;this.t=0;this.pm=new THREE.PMREMGenerator(renderer);
-  const u=this.u={uSun:{value:new THREE.Vector3(0,1,0)},uZen:{value:C('#fff')},uHor:{value:C('#fff')},uSunC:{value:C('#fff')},uFog:{value:C('#fff')},uCloud:{value:.2},uDark:{value:0},uNight:{value:0},uT:{value:0},uDisc:{value:1},uGround:{value:C('#555')},uEnv:{value:0},uFlash:{value:0},uHaze:{value:0},tNz:GU.tNz};
+  const u=this.u={uSun:{value:new THREE.Vector3(0,1,0)},uZen:{value:C('#fff')},uHor:{value:C('#fff')},uSunC:{value:C('#fff')},uFog:{value:C('#fff')},uCloud:{value:.2},uDark:{value:0},uNight:{value:0},uT:{value:0},uDisc:{value:1},uGround:{value:C('#555')},uEnv:{value:0},uFlash:{value:0},uHaze:{value:0},tNz:GU.tNz};if(q.clouds){this.cl=new Clouds(renderer,q.clouds,q.csteps,u);Object.assign(u,this.cl.out)}
   const mat=new THREE.ShaderMaterial({uniforms:u,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,toneMapped:false,vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`varying vec3 vD;uniform vec3 uSun,uZen,uHor,uSunC,uFog,uGround;uniform float uCloud,uDark,uNight,uT,uDisc,uEnv,uFlash,uHaze;uniform highp sampler2D tNz;
+  fragmentShader:`varying vec3 vD;uniform vec3 uSun,uZen,uHor,uSunC,uFog,uGround;uniform float uCloud,uDark,uNight,uT,uDisc,uEnv,uFlash,uHaze;uniform highp sampler2D tNz;${q.clouds?SKY:''}
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(tNz,(i+f+.5)/256.,0.).r;}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p*1.04+vec2(7.3,3.1);a*=.5;}return s;}
@@ -28,11 +28,11 @@ export class Env{
    c+=uSunC*(pow(sd,7.)*.16+pow(sd,60.)*.35)*uDisc*(1.-uCloud*.8);
    if(uNight>.01){vec2 g=floor(d.xz/(d.y+.35)*330.);float s=step(.9982,h(g));c+=s*h(g+3.)*uNight*(1.-uCloud)*smoothstep(.02,.3,y)*.8;}
    c+=uSunC*smoothstep(.99965,.99985,sd)*60.*uDisc*(1.-uCloud*.96);
-   vec2 p=d.xz/(y+.13);float w=uT*.006;float a=fb(p*.85+w),b=fb(p*2.3-w*1.6+a);float m=a*.68+b*.36;
+   ${q.clouds?`vec2 p=d.xz/(y+.13);float w=uT*.006;float ci=smoothstep(.45,.85,fb(vec2(p.x*.5+p.y*.18,p.y*1.7)+w*.5+4.))*.30*(1.-uCloud)*smoothstep(.05,.3,d.y);c=mix(c,uHor*.55+uSunC*.5*(1.-uNight*.92),ci);vec4 k=clouds(d);c=c*k.a+k.rgb;float den=1.-k.a;`:`vec2 p=d.xz/(y+.13);float w=uT*.006;float a=fb(p*.85+w),b=fb(p*2.3-w*1.6+a);float m=a*.68+b*.36;
    float cov=mix(.63,.14,uCloud);float den=smoothstep(cov,cov+.2+.12*uCloud,m)*smoothstep(-.01,.11,d.y);
    float l=fb((p-uSun.xz*.35)*.85+w)*.68+b*.36;float lit=clamp(.66+(m-l)*3.4-smoothstep(cov,cov+.55,m)*.35,0.,1.);float ci=smoothstep(.45,.85,fb(vec2(p.x*.5+p.y*.18,p.y*1.7)+w*.5+4.))*.34*(1.-uCloud)*smoothstep(.05,.3,d.y);
    float lum=dot(uHor,vec3(.33))*.72+dot(uZen,vec3(.33))*.4;vec3 dk=mix(vec3(lum)*vec3(.72,.78,.86),vec3(lum)*vec3(.4,.44,.5),uDark),lt=mix(uHor*.5+uSunC*.78*(1.-uNight*.92),vec3(lum)*1.12,smoothstep(.55,1.,uCloud));
-   vec3 cl=mix(dk,lt,lit*(1.-.45*uDark));cl+=uSunC*pow(sd,14.)*.4*uDisc*(1.-den)*(1.-uCloud);c=mix(c,uHor*.55+uSunC*.5*(1.-uNight*.92),ci);c=mix(c,cl,den*.96);
+   vec3 cl=mix(dk,lt,lit*(1.-.45*uDark));cl+=uSunC*pow(sd,14.)*.4*uDisc*(1.-den)*(1.-uCloud);c=mix(c,uHor*.55+uSunC*.5*(1.-uNight*.92),ci);c=mix(c,cl,den*.96);`}
    c+=vec3(.75,.85,1.)*uFlash*(.35+den*.9);
    c=mix(c,uFog,smoothstep(.16+uHaze*.9,-.01,d.y)*(.72+.28*uHaze));c=mix(c,uFog,uHaze*.85);
    if(uEnv>.5){float g=dot(c,vec3(.3,.5,.2));c=mix(c,vec3(g)*vec3(1.04,1.,.95),.5);c=mix(c,uGround,smoothstep(.01,-.06,d.y));}else c=mix(c,uFog,smoothstep(.004,-.012,d.y));
@@ -41,7 +41,7 @@ export class Env{
    #include <colorspace_fragment>
   }`});
   this.sky=new THREE.Mesh(new THREE.SphereGeometry(50,40,24),mat);this.sky.frustumCulled=false;this.sky.renderOrder=-1000;scene.add(this.sky);
-  this.envScene=new THREE.Scene();const m2=mat.clone();m2.uniforms={...u,uEnv:{value:1}};this.envScene.add(new THREE.Mesh(this.sky.geometry,m2));
+  this.envScene=new THREE.Scene();mat.uniforms={};const m2=mat.clone();mat.uniforms=u;m2.uniforms={...u,uEnv:{value:1}};this.envScene.add(new THREE.Mesh(this.sky.geometry,m2));
   // reflected surroundings: a skyline band in the city, and lamp strips at night
   this.band=new THREE.MeshBasicMaterial({color:0x444444});this.lampM=new THREE.MeshBasicMaterial({color:0});
   if(def.city)for(let i=0;i<14;i++){const a=i/14*6.283,h=6+((i*7)%5)*3,b=new THREE.Mesh(new THREE.BoxGeometry(13,h,2),this.band);b.position.set(Math.cos(a)*34,h/2-1,Math.sin(a)*34);b.lookAt(0,h/2,0);this.envScene.add(b)}
@@ -74,6 +74,7 @@ export class Env{
   if(focus){const ff=this.R?this.R*.62:0,fy=focus.yaw||0;focus={x:focus.x+Math.sin(fy)*ff,y:focus.y,z:focus.z+Math.cos(fy)*ff};const step=this.R?this.R*2/this.q.shadow:1;const D=L;const cx=Math.round(focus.x/step/8)*step*8,cz=Math.round(focus.z/step/8)*step*8;this.sun.target.position.set(cx,focus.y,cz);GU.uShC.value.set(cx,cz,this.R||.01);this.sun.position.set(cx+D.x*200,focus.y+D.y*200,cz+D.z*200)}
   this.sky.position.copy(cam.position);
   const r=this.ru,am=Math.max(c.rain,c.snow);this.drops.visible=am>.03&&!this.covered;if(this.drops.visible){const sn=c.snow>c.rain;r.uSnow.value=sn?1:0;r.uT.value=this.t;r.uFall.value=(r.uFall.value+dt*(sn?1.5:15))%16e3;r.uA.value=Math.min(1,am*1.5)*(sn?.95:.8);r.uC.value.copy(hor).multiplyScalar(sn?1.3:1.55).addScalar(sn?.06+.14*night:.1+.2*night);r.uP.value.copy(cam.position);r.uV.value.copy(vel);this.drops.geometry.instanceCount=Math.floor(this.q.rain*Math.min(1,.25+am*.8))}
+  if(this.cl){const sd=(this.cs||(this.cs=new THREE.Color())).copy(sc).multiplyScalar(lerp(1,.045,night)*(1-.72*over)*smooth(-7,4,el)+.03*night),am=(this.ca||(this.ca=new THREE.Color())).copy(zen).lerp(hor,.55).multiplyScalar(lerp(.92,.6,dark)),lw=(this.cw||(this.cw=new THREE.Color())).copy(hor).multiplyScalar(lerp(.52,.34,dark));if(this.lamps)lw.r+=.012*night,lw.g+=.009*night,lw.b+=.006*night;this.cl.update(lerp(.36,.95,c.cloud),sd,am,lw,this.t+cond.clock*400,force||!this.cinit);this.cinit=1}
   const key=[el.toFixed(0),c.cloud.toFixed(1),dark.toFixed(1),c.fog.toFixed(1),cond.snowD.toFixed(1)].join();
   if(force||(key!==this.lastKey&&this.t-this.lastT>1.2)){this.lastKey=key;this.lastT=this.t;const old=this.rt;const tm=this.r.toneMapping;this.r.toneMapping=THREE.NoToneMapping;this.rt=this.pm.fromScene(this.envScene,0,.1,120);this.r.toneMapping=tm;this.scene.environment=this.rt.texture;old?.dispose()}
   this.scene.environmentIntensity=lerp(1.12,.95,dark)*(this.def.city?1.28:1)}

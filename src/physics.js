@@ -21,18 +21,70 @@ class Vehicle{
   t.Ts+=dt*((power*k*this.hk+load*v*.0105*k)/this.hc-(t.Ts-amb)*cool-(t.Ts-t.Tc)*.3);t.Tc+=dt*((t.Ts-t.Tc)*.045-(t.Tc-amb)*.0012);t.Ts=clamp(t.Ts,-20,240);
   const over=Math.max(0,t.Ts-this.cp.opt-this.cp.win)*.03,dry=(this.tyre==='wet'||this.tyre==='inter'||this.tyre==='snow')&&wet<.12&&c.snowD<.1?2.2:1;t.wear=Math.min(1,t.wear+dt*this.as.wear*this.cp.wear*dry*(power*k*1.1e-8*(1+over)+v*2e-7))}
  // Nitro: a full bottle lasts 4.5 s. It refills slowly on the move, faster in another car's slipstream.
- nitro(dt,inp,v){const on=this.as.nitro&&inp.nos&&inp.thr>.25&&this.gear>0&&!inp.hold&&!this.crashed&&(this.nosOn?this.nos>0:this.nos>.08);this.nosOn=on?1:0;this.nos=clamp(this.nos+(on?-dt/4.5:v>8?dt/40*(1+1.6*(this.draft||0)):0),0,1);this.nosK=damp(this.nosK,this.nosOn,on?10:7,dt);return this.nosK}
+ nitro(dt,inp,v){const on=this.as.nitro&&inp.nos&&inp.thr>.25&&this.gear>0&&!inp.hold&&!this.crashed&&(this.nosOn?this.nos>0:this.nos>.08);this.nosOn=on?1:0;this.nos=clamp(this.nos+(on?-dt/4.5:v>8?dt/40*(1+1.6*(this.draft||0)):0),0,1);const t=on?1:this.bst>0?.85:0;this.nosK=damp(this.nosK,t,t>this.nosK?14:6,dt);return this.nosK}
+ arc0(){this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=this.dC=this.dF=this.dE=this.dB=this.bst=this.snap=0}
  torqueAt(r){const s=this.spec;return r>s.max?0:table(s.torque,r)}
  autoshift(dt,drvV){const s=this.spec;this.shiftT=Math.max(0,this.shiftT-dt);this.shiftCd=Math.max(0,(this.shiftCd||0)-dt);if(!this.as.auto||this.shiftT>0)return;
   const g=this.gear;if(g>0&&this.rpm>s.max*.965&&g<s.gears.length&&this.shiftCd<=0&&this.vx>4)this.shift(1);
   else if(g>1){const r=drvV/s.R*s.gears[g-2]*s.fd*9.549;if(r<s.max*(this.thr>.6?.68:.8)&&this.shiftCd<=0)this.shift(-1)}}
  shift(d){const n=this.spec.gears.length,g=clamp(this.gear+d,this.gear===0&&d<0?-1:(this.vx<2?-1:1),n);if(g===this.gear||this.shiftT>0)return;this.gear=g===0?(d>0?1:-1):g;this.shiftT=this.spec.shift??.05;this.shiftCd=d>0?.28:.16;this.onshift?.(d)}
+ // Arcade handling, shared by cars and the motorcycle. State: direction of travel, and the angle A between the nose and that direction.
+ // Hold Drift and steer: the tail steps out at once and stays out while the button is held. Steering in tightens the line, steering out widens it, full opposite lock swings the slide over.
+ // Holding a slide charges a boost in three stages; letting go snaps the car to where the nose points and fires it.
+ arcade(dt,inp){
+  const s=this.spec,T=this.T,C=this.C,as=this.as,m=s.m,W=this.w,bike=s.kind==='bike',q=this.q=T.locate(this.x,this.z,this.hint);this.hint=q.i;if(bike&&this.gear<1)this.gear=1;
+  const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),a=s.cgf*s.wb,b=s.wb-a,v0=Math.hypot(this.vx,this.vy),rev=!bike&&(this.vx<-.3||this.gear===-1&&v0<3);this.odo+=v0*dt;this.grace=Math.max(0,(this.grace||0)-dt);
+  let thr=inp.thr,brk=inp.brk;if(this.gear===-1)[thr,brk]=[brk,thr];
+  if(!bike&&(as.auto||this.gear===-1||inp.brk>.1)){if(this.gear>0&&brk>.1&&this.vx<.6&&inp.thr<.1){this.stopT=(this.stopT||0)+dt;if(this.stopT>.3)this.gear=-1}else if(this.gear===-1&&inp.thr>.1&&this.vx>-1.2)this.gear=1;else if(brk<.1)this.stopT=0}
+  this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,bike?15:26,dt);const st=this.sst,hb=inp.hb?1:0;
+  const comp=this.comp=clamp(1+q.kv*v0*v0/G,.4,2),dyn=.6*v0*v0,dmg=1-.35*this.damage,down=dyn*(s.clf+s.clr)*dmg*(1-.12*(this.draft||0)),N=m*G*comp+down;
+  let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=bike?0:(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.55}else if(w.surf===1&&(!T.def.city&&!T.def.mt||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
+  const mA=lerp(mu,s.mu,.25),cap=mA*ARC*(m*G*comp+down*.8)/m;// a quarter of any lost grip is given back, so rain changes the feel without ruining the fun
+  // engine and brakes: a third more push than the real thing
+  const rs=this.dA?1+Math.min(.4,Math.abs(this.dA)*.6)*thr:1;this.autoshift(dt,Math.max(0,this.vx)*rs);const gr=this.gear===-1?3.2*s.fd:s.gears[this.gear-1]*s.fd,er=v0/s.R*gr*9.549,launch=this.gear<=1&&er<s.max*.5;
+  this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr:Math.min(s.max,Math.max(launch?lerp(s.idle,s.max*.55,thr):s.idle,er*rs))+(this.shiftT>0?-400:0),launch?9:24,dt);
+  this.bst=Math.max(0,(this.bst||0)-dt);const nk=this.nitro(dt,inp,v0);let F=0;if(!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(this.shiftT>0?.5:1)*(1-.25*this.damage)*PUSH*(1+.75*nk)*gr*.92/s.R;
+  const trac=m*(bike?Math.min(cap*.62,11.5)*(1+.35*nk):cap*.72);this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0)F=trac;if(thr<.05&&v0>4)F-=.09*m*G*er/s.max;
+  let B=brk*m*Math.min(cap*(bike?.78:.92),G*(bike?1.75:2.6)+down/m)*(1-.2*this.damage);this.absOn=0;
+  // ---- drift
+  const ok=v0>8&&this.gear>0&&!inp.hold&&this.off<4&&!this.grace,tap=!bike&&brk>.25&&thr>.3&&Math.abs(st)>.55;this.dX=Math.max(0,(this.dX||0)-dt);
+  if(!this.drift&&ok&&this.dX<=0&&(hb&&Math.abs(st)>.15||tap)){this.drift=Math.sign(st);this.dT=this.dC=this.dF=this.dE=0;this.dB=hb?0:1;this.dR+=this.drift*(bike?2.2:3.4)}
+  let D=this.drift,tgt,ay;if(D){const inn=st*D;this.dT+=dt;if(hb)this.dB=0;const held=hb||this.dB&&thr>.3&&inn>.12&&this.dT<9;this.dE=held?0:this.dE+dt;
+   this.dF=held&&inn<-.6?this.dF+dt:0;if(this.dF>.2){D=this.drift=-D;this.dF=0;this.dR+=D*2.6}
+   if(!ok||this.dE>.07){this.drift=D=0;this.dX=.16;if(ok&&this.dC>=DRIFT[0]){const l=this.dC>=DRIFT[2]?3:this.dC>=DRIFT[1]?2:1;this.bst=[0,.55,.95,1.5][l];this.onboost?.(l)}this.dC=0;this.snap=.32}}
+  this.snap=Math.max(0,(this.snap||0)-dt);const wb=Math.max(4.6,s.wb*1.55),hold=Math.min(1,v0*v0/((wb+v0*.07)*cap));
+  if(D){const inn=st*D,w=smooth(6,13,v0);this.dC+=dt*(.55+1.1*Math.abs(this.dA));tgt=D*w*(bike?.30+.16*inn:.50+.26*inn);ay=D*cap*hold*clamp(.56+.56*inn,-.08,1.12);B*=this.dB?.12:.6;F*=.78;B+=m*(1.2+2.6*Math.max(0,inn))*(thr>.4?1:1.9)}
+  else{const lg=Math.min(1,Math.abs(B)/(m*cap));ay=st*cap*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.05+.075*smooth(10,45,v0))*(1+.9*lg):0;if(hb&&v0>1&&Math.abs(st)<.15)B+=m*cap*.45}
+  const k=D?9.5:bike?9:11.5,z=D?.72:.9;if(rev||v0<3){this.dA=damp(this.dA,0,14,dt);this.dR=0}else{this.dR+=((tgt-this.dA)*k*k-2*z*k*this.dR)*dt;this.dA=clamp(this.dA+this.dR*dt,-1,1)}
+  // the bike has to roll into a corner before it turns; a quarter of the turn is there at once
+  if(bike){const lt=clamp(Math.atan(ay/(G*1.05)),-1.03,1.03)*(D?.78:1),wn=lerp(15,10.5,smooth(20,80,v0));this.lr+=((lt-this.lean)*wn*wn-this.lr*wn*1.7)*dt;this.lean+=this.lr*dt;const f=Math.abs(lt)>.05?clamp(this.lean/lt,0,1.08):1;ay*=.45+.55*f}
+  // ---- speed along the direction of travel
+  const roll=.013*m*G,drag=dyn*s.cda*(1-.32*(this.draft||0))+roll*Math.min(1,v0)+(this.off?(W.some(w=>w.surf===3)?.22:.07)*m*G*this.off/4*Math.min(1,v0/4):0),hx=sy*q.tx+cy*q.tz,hl=cy*q.tx-sy*q.tz,grade=m*G*q.slope*hx*.6;
+  let V;if(rev||this.gear===-1){let u=this.vx+(-F-grade)/m*dt;const br=(B+drag)/m*dt;u=Math.abs(u)<=br&&F<1?0:u-Math.sign(u)*Math.min(Math.abs(u),br);if(u<-15)u=-15;V=u}
+  else{V=v0+(F-grade)/m*dt;V=Math.max(0,V-(B+drag)/m*dt);if(inp.hold)V=0}
+  let wc,course=this.yaw-this.dA;
+  if(this.gear===-1||rev){wc=V*Math.tan(st*(s.steer||.4)*.95)/s.wb;this.r=wc;this.yaw=wrapAng(this.yaw+wc*dt);this.vx=V;this.vy=0}
+  else{if(v0>3)course=this.yaw+Math.atan2(this.vy,Math.max(.1,this.vx));ay+=G*q.bank*hx*.35*(1-Math.abs(st));wc=V>.4?ay/Math.max(V,1.5):0;if(this.snap>0)wc+=this.dA*2.1;course+=wc*dt;const y1=wrapAng(course+this.dA);this.r=clamp(wrapAng(y1-this.yaw)/dt,-7,7);this.yaw=wrapAng(this.yaw+this.r*dt);const e=wrapAng(this.yaw-course);this.vx=V*Math.cos(e);this.vy=-V*Math.sin(e)}
+  const S=Math.sin(this.yaw),K=Math.cos(this.yaw);this.x+=(S*this.vx+K*this.vy)*dt;this.z+=(K*this.vx-S*this.vy)*dt;
+  const al=(V-v0)/dt;this.ax=damp(this.ax,clamp(al,-45,35),12,dt);this.ay=damp(this.ay,ay,14,dt);
+  this.delta=damp(this.delta,clamp(Math.atan(s.wb*wc/Math.max(V,3))*(rev?1:1.6)+st*(bike?.02:.10)-(D?this.dA*(bike?.9:.95):0),-.62,.62),18,dt);
+  const u=Math.min(1.1,Math.abs(ay)/cap),A=Math.abs(this.dA),sl=D?.5+A*1.3:Math.max(0,u-.96)*.9+(brk>.9&&v0>12?.12:0),scr=m*cap*V;this.slipMax=0;
+  for(let i=0;i<4;i++){const w=W[i],f=i<2,x=f?(D?.04:Math.max(0,u-.98)*.8):sl+Math.min(.9,spin*.6)*(V<16?1:0);w.sat=(V>2||spin>.2?u*.92+x+(D&&!f?.12:0):0);w.slip=x;w.sr=0;w.sa=Math.sign(ay)*u;this.slipMax=Math.max(this.slipMax,w.sat);
+   const wv=V/s.R*(f?1:rs)*(1+(f?0:Math.min(2,spin)*(launch?1:0)));w.w=damp(w.w,wv,30,dt);this.rot[i]=(this.rot[i]+w.w*dt)%(Math.PI*2);if(!bike||i===0||i===2)this.heat(w,scr*(.009*u*u+.015*brk*.5+(f?0:A*.03)),v0,dt,w.Fz*.001)}
+  this.speed=Math.abs(V);const vb=this.speed;
+  if(bike){const wh=clamp(al/G*.30,0,.26)*(this.gear<4?1:.35)*(thr>.5?1:0)+(nk>.3?.10:0),nd=clamp(-al/G*.10,0,.16);this.pitch=damp(this.pitch,nd-wh*(1-Math.min(1,Math.abs(this.lean))),6,dt);this.slide=D?A*1.6:0;this.front=0;this.body=damp(this.body,clamp(this.lean*1.15+st*.3,-1,1),9,dt);this.roll=0}
+  else{this.pitch=damp(this.pitch,clamp(-this.ax*.0030,-.05,.045)*((s.base||s.id)==='gt'?1:.45),9,dt);this.roll=damp(this.roll,clamp(this.ay*.0036,-.085,.085)*((s.base||s.id)==='gt'?1:.35),9,dt)}
+  this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
+  const rough=(this.kerb?.5:0)+(this.off?1:0);this.bump=damp(this.bump,rough*(Math.random()-.5)*Math.min(1,v0/20),40,dt);this.y=q.y;const h0=this.hit;this.wall(q,bike?.35:s.wid/2,bike?.8:s.len/2-.25);
+  if(!bike&&this.hit>=.02&&this.hit>=h0-.021&&Math.hypot(this.vx,this.vy)<vb*.999){// glance off barriers: keep most of the speed and follow the wall
+   const along=wrapAng(Math.atan2(q.tx,q.tz)+(Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0)-this.yaw),v1=Math.hypot(this.vx,this.vy);if(!rev&&v1>3&&Math.abs(along)<1){const g=Math.min(vb*.985,Math.max(v1,vb*Math.cos(along)*.97)),e=along*.14;this.yaw=wrapAng(this.yaw+e);this.vx=g;this.vy=0;this.dA=this.dR=0;this.drift=0;this.dC=0;this.dX=.3;this.r=0}}}
 }
-export const ARC=1.16;// arcade tyres hold this much more than the simulated ones
+// arcade tyres and engine, compared with the simulated ones, and the seconds of slide that charge each boost stage
+export const ARC=1.42,PUSH=1.34,DRIFT=[.75,1.7,3];
 export class Car extends Vehicle{
  constructor(...a){super(...a)}
  reset(s,d,v=0){const p=this.T.pos(s,d);this.hc=1;Object.assign(this,{x:p.x,z:p.z,y:p.y,yaw:p.yaw,vx:v,vy:0,r:0,delta:0,thr:0,brk:0,gear:1,rpm:this.spec.idle,shiftT:0,ax:0,ay:0,pitch:0,roll:0,hint:p.o.i,crashed:0,hit:0,bump:0,slopeP:0,bankR:0,spin:0});this.hk=.00026;this.hc=1;
-  this.q=this.T.locate(this.x,this.z,this.hint);if(v>5)while(this.gear<this.spec.gears.length&&v/this.spec.R*this.spec.gears[this.gear-1]*this.spec.fd*9.549>this.spec.max*.85)this.gear++;for(const w of this.w||[])w.w=v/this.spec.R;this.rot=[0,0,0,0];this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=0}
+  this.q=this.T.locate(this.x,this.z,this.hint);if(v>5)while(this.gear<this.spec.gears.length&&v/this.spec.R*this.spec.gears[this.gear-1]*this.spec.fd*9.549>this.spec.max*.85)this.gear++;for(const w of this.w||[])w.w=v/this.spec.R;this.rot=[0,0,0,0];this.arc0()}
  step(dt,inp){if(this.as.arc)return this.arcade(dt,inp);
   const s=this.spec,T=this.T,C=this.C,as=this.as,m=s.m,W=this.w;const v=Math.hypot(this.vx,this.vy);
   const q=this.q=T.locate(this.x,this.z,this.hint);this.hint=q.i;
@@ -94,61 +146,10 @@ export class Car extends Vehicle{
   this.x+=(sy*this.vx+cy*this.vy)*dt;this.z+=(cy*this.vx-sy*this.vy)*dt;this.odo+=v*dt;
   this.speed=v;this.wall(q,s.wid/2,s.len/2-.25);
   // --- body attitude (visual, but driven by the real loads)
-  const soft=s.id==='gt'?1:.45;this.pitch=damp(this.pitch,clamp(-this.ax*.0022*soft,-.03,.03),9,dt);this.roll=damp(this.roll,clamp(this.ay*.0026*soft,-.045,.045),9,dt);
+  const soft=(s.base||s.id)==='gt'?1:.45;this.pitch=damp(this.pitch,clamp(-this.ax*.0022*soft,-.03,.03),9,dt);this.roll=damp(this.roll,clamp(this.ay*.0026*soft,-.045,.045),9,dt);
   this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
   const rough=(this.kerb?.5:0)+(this.off?1:0);this.bump=damp(this.bump,rough*(Math.random()-.5)*Math.min(1,v/20),40,dt);this.y=q.y;
  }
- // Arcade handling. The state is the direction of travel plus the angle A between the nose and that direction, so the car cannot spin.
- // Handbrake (or brake and throttle together) with steering starts a drift; steering sets angle and line, countersteer or lifting off ends it.
- arcade(dt,inp){
-  const s=this.spec,T=this.T,C=this.C,as=this.as,m=s.m,W=this.w,q=this.q=T.locate(this.x,this.z,this.hint);this.hint=q.i;
-  const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),a=s.cgf*s.wb,b=s.wb-a,v0=Math.hypot(this.vx,this.vy),rev=this.vx<-.3||this.gear===-1&&v0<3;this.odo+=v0*dt;
-  let thr=inp.thr,brk=inp.brk;if(this.gear===-1)[thr,brk]=[brk,thr];
-  if(as.auto){if(this.gear>0&&brk>.1&&this.vx<.6&&inp.thr<.1){this.stopT=(this.stopT||0)+dt;if(this.stopT>.35)this.gear=-1}else if(this.gear===-1&&inp.thr>.1&&this.vx>-1.2)this.gear=1;else if(brk<.1)this.stopT=0}
-  this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,18,dt);const st=this.sst,hb=inp.hb?1:0;
-  const comp=this.comp=clamp(1+q.kv*v0*v0/G,.4,2),dyn=.6*v0*v0,dmg=1-.35*this.damage,down=dyn*(s.clf+s.clr)*dmg*(1-.12*(this.draft||0)),N=m*G*comp+down;
-  // grip under each wheel
-  let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.3}else if(w.surf===1&&(!T.def.city&&!T.def.mt||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
-  const cap=mu*ARC*(m*G*comp+down*.92)/m;
-  // engine and brakes
-  const rs=this.dA?1+Math.min(.45,Math.abs(this.dA)*.7)*thr:1;this.autoshift(dt,Math.max(0,this.vx)*rs);const gr=this.gear===-1?3.2*s.fd:s.gears[this.gear-1]*s.fd,er=v0/s.R*gr*9.549,launch=this.gear<=1&&er<s.max*.5;
-  this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr:Math.min(s.max,Math.max(launch?lerp(s.idle,s.max*.55,thr):s.idle,er*rs))+(this.shiftT>0?-400:0),launch?9:24,dt);
-  const nk=this.nitro(dt,inp,v0);let F=0;if(this.shiftT<=0&&!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(1-.25*this.damage)*(1+.6*nk)*gr*.92/s.R;
-  const trac=cap*m*.8;this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0){F=trac;this.tcOn=1}if(thr<.05&&v0>4)F-=.075*m*G*er/s.max;
-  const bmax=Math.min(cap,mu*G*(1.15+1.1*down/(m*G)))*m*s.brake*(1-.2*this.damage);let B=brk*bmax;this.absOn=brk>.92&&v0>6?1:0;
-  // drift state
-  const D0=this.drift,dry=mu/s.mu,ok=v0>11&&this.gear>0&&!inp.hold&&this.off<4;this.dX=Math.max(0,(this.dX||0)-dt);
-  if(!D0&&ok&&this.dX<=0&&Math.abs(st)>.22&&(hb||brk>.25&&thr>.5)){this.drift=Math.sign(st);this.dT=0;this.dE=0}
-  let D=this.drift,tgt,ay;const inn=st*D;
-  if(D){this.dT+=dt;const lift=thr<.15&&!hb,out=inn<-.55&&!hb;this.dE=(this.dE||0)+(lift||out?dt:inn<.12&&!hb&&this.dT>.5?dt*.55:-this.dE*Math.min(1,dt*6));
-   if(!ok||v0<9||this.dE>.32||brk>.6&&!hb&&thr<.3){this.drift=D=0;this.dX=.12}}
-  const hold=Math.min(1,v0*v0/((5.2+v0*.12)*cap));// at walking pace the steering lock, not grip, sets the radius
-  if(D){const w=smooth(9,16,v0);tgt=D*w*clamp(.36+.34*inn+.06*(thr-.5)+(hb?.12:0)+(1-dry)*.1,.1,.86);ay=D*cap*hold*clamp(.48+.55*inn,-.12,1.03);B+=hb*m*2.2;B*=.75;
-   F*=Math.max(.8,Math.cos(this.dA));B+=m*cap*.17*Math.abs(Math.sin(this.dA))*(thr>.5?.75:1.25)}
-  else{const lg=Math.min(1,Math.abs(F-B)/(m*cap)),c=cap*Math.sqrt(1-.42*lg*lg);ay=st*c*hold;tgt=v0>4&&!rev?st*(.03+.05*smooth(.6,1,Math.abs(st))*smooth(12,30,v0)+(1-dry)*.12):0;if(hb&&v0>1)B+=m*cap*.4}
-  // nose angle: a sprung, slightly underdamped swing into the slide and a firm catch out of it
-  const k=D?6.2:8.5,z=D?.82:1.05;if(rev||v0<3){this.dA=damp(this.dA,0,14,dt);this.dR=0}else{this.dR+=((tgt-this.dA)*k*k-2*z*k*this.dR)*dt;this.dA=clamp(this.dA+this.dR*dt,-1.05,1.05)}
-  // speed along the direction of travel
-  const roll=.013*m*G,drag=dyn*s.cda*(1-.32*(this.draft||0))+roll*Math.min(1,v0)+(this.off?(W.some(w=>w.surf===3)?.3:.075)*m*G*this.off/4*Math.min(1,v0/4):0),hx=sy*q.tx+cy*q.tz,hl=cy*q.tx-sy*q.tz,grade=m*G*q.slope*hx;
-  let V;if(rev||this.gear===-1){let u=this.vx+(-F-grade)/m*dt;const br=(B+drag)/m*dt;u=Math.abs(u)<=br&&F<1?0:u-Math.sign(u)*Math.min(Math.abs(u),br);if(u<-14)u=-14;V=u}
-  else{const net=F-grade,br=B+drag;V=v0+net/m*dt;V=Math.max(0,V-br/m*dt);if(inp.hold)V=0}
-  // turn the direction of travel, then hang the nose off it
-  let wc,course=this.yaw-this.dA;
-  if(this.gear===-1||rev){wc=V*Math.tan(st*s.steer*.95)/s.wb;this.r=wc;this.yaw=wrapAng(this.yaw+wc*dt);this.vx=V;this.vy=0}
-  else{if(v0>3)course=this.yaw+Math.atan2(this.vy,Math.max(.1,this.vx));ay+=G*q.bank*hx*.35*(1-Math.abs(st));wc=V>.4?ay/Math.max(V,1.5):0;course+=wc*dt;const y1=wrapAng(course+this.dA);this.r=clamp(wrapAng(y1-this.yaw)/dt,-4,4);this.yaw=wrapAng(this.yaw+this.r*dt);const e=wrapAng(this.yaw-course);this.vx=V*Math.cos(e);this.vy=-V*Math.sin(e)}
-  const S=Math.sin(this.yaw),K=Math.cos(this.yaw);this.x+=(S*this.vx+K*this.vy)*dt;this.z+=(K*this.vx-S*this.vy)*dt;
-  const al=(V-v0)/dt;this.ax=damp(this.ax,clamp(al,-40,30),12,dt);this.ay=damp(this.ay,ay,12,dt);
-  this.delta=damp(this.delta,clamp(Math.atan(s.wb*wc/Math.max(V,3))*(rev?1:1.15)+st*.03-(D?this.dA*.85:0),-.62,.62),16,dt);
-  // what the tyres, smoke, sound and skid marks see
-  const u=Math.abs(ay)/cap,A=Math.abs(this.dA),sl=D?.35+A*1.15+(hb?.25:0):Math.max(0,u-.93)*1.3,scr=m*cap*V;this.slipMax=0;
-  for(let i=0;i<4;i++){const w=W[i],f=i<2,x=f?(D?.04:Math.max(0,u-.95)*1.2)+(brk>.95?.06:0):sl+Math.min(.9,spin*.8)*(V<22?1:0);w.sat=(V>2||spin>.2?u*.92+x+(D&&!f?.12:0):0);w.slip=x;w.sr=0;w.sa=Math.sign(ay)*u;this.slipMax=Math.max(this.slipMax,w.sat);
-   const wv=V/s.R*(f?1:hb&&D?.35:rs)*(1+(f?0:Math.min(2,spin)*(launch?1:0)));w.w=damp(w.w,wv,30,dt);this.rot[i]=(this.rot[i]+w.w*dt)%(Math.PI*2);this.heat(w,scr*(.012*u*u+.02*brk*.5+(f?0:A*.05)),v0,dt,w.Fz*.001)}
-  this.speed=Math.abs(V);const vb=this.speed;this.wall(q,s.wid/2,s.len/2-.25);
-  if(this.hit>=.02&&Math.hypot(this.vx,this.vy)<vb*.999){// glance off barriers: keep most of the speed and follow the wall
-   const along=wrapAng(Math.atan2(q.tx,q.tz)+(Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0)-this.yaw),v1=Math.hypot(this.vx,this.vy);if(!rev&&v1>3&&Math.abs(along)<1){const g=Math.min(vb*.985,Math.max(v1,vb*Math.cos(along)*.97)),e=along*.12;this.yaw=wrapAng(this.yaw+e);this.vx=g;this.vy=0;this.dA=this.dR=0;this.drift=0;this.dX=.4;this.r=0}}
-  this.pitch=damp(this.pitch,clamp(-this.ax*.0026,-.035,.035)*(s.id==='gt'?1:.5),8,dt);this.roll=damp(this.roll,clamp(this.ay*.0032,-.06,.06)*(s.id==='gt'?1:.45),8,dt);
-  this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
-  const rough=(this.kerb?.5:0)+(this.off?1:0);this.bump=damp(this.bump,rough*(Math.random()-.5)*Math.min(1,v0/20),40,dt);this.y=q.y}
  wall(q,hw,hl){
   this.hit=Math.max(0,this.hit-.02);const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);
   for(const[fx,fy]of[[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw]]){const px=this.x+sy*fx+cy*fy,pz=this.z+cy*fx-sy*fy,d=(px-q.cx)*q.tz-(pz-q.cz)*q.tx;const o=d>q.wl?d-q.wl:d<-q.wr?d+q.wr:0;if(!o)continue;
@@ -161,8 +162,8 @@ export class Car extends Vehicle{
 }
 export class Bike extends Vehicle{
  reset(s,d,v=0){const p=this.T.pos(s,d);Object.assign(this,{x:p.x,z:p.z,y:p.y,yaw:p.yaw,vx:v,vy:0,r:0,lean:0,lr:0,delta:0,thr:0,brk:0,gear:1,rpm:this.spec.idle,shiftT:0,ax:0,ay:0,pitch:0,pr:0,roll:0,hint:p.o.i,crashed:0,hit:0,bump:0,slopeP:0,bankR:0,slide:0,front:0,body:0,bt:0,dk:0});this.hk=.00026;this.hc=1;this.q=this.T.locate(this.x,this.z,this.hint);
-  if(v>5)while(this.gear<this.spec.gears.length&&v/this.spec.R*this.spec.gears[this.gear-1]*this.spec.fd*9.549>this.spec.max*.85)this.gear++;this.rot=[0,0,0,0];this.crashT=0}
- step(dt,inp){
+  if(v>5)while(this.gear<this.spec.gears.length&&v/this.spec.R*this.spec.gears[this.gear-1]*this.spec.fd*9.549>this.spec.max*.85)this.gear++;this.rot=[0,0,0,0];this.crashT=0;this.arc0()}
+ step(dt,inp){if(this.as.arc&&!this.crashed)return this.arcade(dt,inp);
   const s=this.spec,q=this.q=this.T.locate(this.x,this.z,this.hint),C=this.C,as=this.as,W=this.w,m=s.m;this.hint=q.i;const v=Math.hypot(this.vx,this.vy),sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);this.speed=v;this.odo+=v*dt;
   const hx=sy*q.tx+cy*q.tz,hl=cy*q.tx-sy*q.tz;this.comp=clamp(1+q.kv*v*v/G,.3,2);this.absOn=this.tcOn=0;
   this.slopeP=damp(this.slopeP,Math.atan(q.slope*hx-q.bank*hl),30,dt);this.bankR=damp(this.bankR,Math.atan(q.bank*hx+q.slope*hl),20,dt);
@@ -171,7 +172,7 @@ export class Bike extends Vehicle{
    this.x+=(sy*this.vx+cy*this.vy)*dt;this.z+=(cy*this.vx-sy*this.vy)*dt;this.lean=damp(this.lean,Math.sign(this.lean||1)*1.42,9,dt);this.y=q.y;this.pitch=damp(this.pitch,0,5,dt);this.slipMax=v>2?1.6:0;this.rpm=damp(this.rpm,s.idle,3,dt);this.kerb=0;this.wall(q,.4,.8);
    if(this.crashT>3.1){const sp=q.s,l=q.line;this.reset(sp,clamp(l,-q.hw+2,q.hw-2),11);this.grace=2}return}
   this.grace=Math.max(0,(this.grace||0)-dt);
-  const ar=as.arc?1:0,xg=ar?1.12:1,d=q.d,mf=this.mu(W[0],q,d,v)*xg*(ar&&W[0].surf>1?1.35:1),mr=this.mu(W[2],q,d,v)*xg*(ar&&W[2].surf>1?1.35:1);if(ar){const c=Math.abs(this.lean)>.2&&v>12&&inp.hb;this.dk=damp(this.dk||0,c?1:0,c?5:3.5,dt)}else this.dk=0;W[1]=W[0];W[3]=W[2];this.off=W[0].surf>1?4:0;this.kerb=W[0].surf===1?2:0;const g=G*this.comp;
+  const d=q.d,sv=as.steer*.62,mf=Math.max(this.mu(W[0],q,d,v),sv),mr=Math.max(this.mu(W[2],q,d,v),sv);W[1]=W[0];W[3]=W[2];this.off=W[0].surf>1?4:0;this.kerb=W[0].surf===1?2:0;const g=G*this.comp;
   this.thr=inp.thr;this.brk=inp.brk;const muA=Math.min(mf,mr*1.05);this.mu0=muA;
   // --- longitudinal
   this.autoshift(dt,v);if(this.gear<1)this.gear=1;const gr=s.gears[this.gear-1]*s.fd,er=v/s.R*gr*9.549,launch=this.gear===1&&er<s.max*.5;
@@ -189,20 +190,20 @@ export class Bike extends Vehicle{
   // --- pitch: wheelie / stoppie
   const over=(a-wheelie)/(m*G),under=(bf-stop)/(m*G);let pacc=over>0?over*7:under>0?-under*7:0;if(this.pitch<0)pacc+=7;if(this.pitch>0)pacc-=5;// pitch<0 nose up
   if(this.pitch<=0&&over>0)pacc=-over*9+0;else if(this.pitch>=0&&under>0)pacc=under*8;this.pr+=pacc*dt;this.pr*=1-dt*2.2;this.pitch+=this.pr*dt;if(Math.abs(this.pitch)<.012&&over<=0&&under<=0){this.pitch=damp(this.pitch,clamp(-acc*.0016,-.02,.025),9,dt);this.pr=0}
-  if(ar)this.pitch=clamp(this.pitch,-.32,.2);if((this.pitch<-1.05||this.pitch>.85)&&!this.grace)this.crash(vNew);
+  if((this.pitch<-1.05||this.pitch>.85)&&!this.grace)this.crash(vNew);
   // --- lean
   const phiMax=as.steer?Math.atan(muA*lerp(1,.965,as.steer)*Math.sqrt(Math.max(.1,1-(Math.min(.98,Math.abs(acc)/(muA*g)))**2*.55))):1.12;
   const lowV=smooth(1,9,v);let tgt=inp.steer*Math.min(phiMax,1.08)*lowV;const curv=inp.steer*Math.min(.42,.16+3/Math.max(v,3));
-  const wn=lerp(7.5,4.2,smooth(20,85,v))*(ar?1.35:1);this.lr+=((tgt-this.lean)*wn*wn*.8-this.lr*wn*1.75)*dt;this.lr=clamp(this.lr,ar?-4.2:-2.9,ar?4.2:2.9);this.lean+=this.lr*dt;
+  const wn=lerp(12.5,7.8,smooth(20,85,v));this.lr+=((tgt-this.lean)*wn*wn*.8-this.lr*wn*1.75)*dt;this.lr=clamp(this.lr,-4.6,4.6);this.lean+=this.lr*dt;
   const want=g*Math.tan(clamp(this.lean,-1.2,1.2))*lowV+(1-lowV)*v*v*curv*.8+G*q.bank*hx*.5,cap=muA*g*Math.sqrt(Math.max(.05,1-Math.min(.97,(Math.abs(acc)/(muA*g)))**2*.6));
   let ay=want;const ex=Math.abs(want)/cap-1;// tyres past their limit: run wide, then let go
-  this.front=damp(this.front,Math.max(0,ex-(as.steer?.05:0))*(as.steer?1.5:3)+frontLock*1.4,8,dt);this.slide=damp(this.slide,rearSpin*(as.tc?.5:1)+Math.max(0,ex)*1.2+this.dk*1.7,6,dt);
+  this.front=damp(this.front,Math.max(0,ex-(as.steer?.05:0))*(as.steer?1.5:3)+frontLock*1.4,8,dt);this.slide=damp(this.slide,rearSpin*(as.tc?.5:1)+Math.max(0,ex)*1.2,6,dt);
   if(ex>0){ay=Math.sign(want)*cap*(1-.22*Math.min(1,ex*2));this.vy+=0}
-  if(!ar&&!this.grace&&v>7&&(this.front>1.15||Math.abs(this.slide)>1.25)){this.crash(vNew);return}
-  this.r=v>.3?damp(this.r,ay/Math.max(v,2.2)+(ar?0:Math.sign(this.lean)*this.slide*.25*Math.min(1,v/15)),18,dt):0;this.yaw=wrapAng(this.yaw+this.r*dt);
-  let beta=clamp(-Math.sign(this.lean)*this.slide*(ar?.24:.16),-.46,.46);if(ar)this.yaw=wrapAng(this.yaw-clamp(beta-(this.bt||0),-3*dt,3*dt));if(ar)beta=this.bt=(this.bt||0)+clamp(beta-(this.bt||0),-3*dt,3*dt);this.vx=vNew*Math.cos(beta);this.vy=vNew*Math.sin(beta);
+  const cz=1+as.steer*1.1;if(!this.grace&&v>7&&(this.front>1.15*cz||Math.abs(this.slide)>1.25*cz)){this.crash(vNew);return}
+  this.r=v>.3?damp(this.r,ay/Math.max(v,2.2)+Math.sign(this.lean)*this.slide*.25*Math.min(1,v/15)-this.lr*.035*smooth(8,25,v),18,dt):0;this.yaw=wrapAng(this.yaw+this.r*dt);
+  let beta=clamp(-Math.sign(this.lean)*this.slide*.16,-.46,.46);this.vx=vNew*Math.cos(beta);this.vy=vNew*Math.sin(beta);
   // heading follows the velocity vector: subtract side-slip so path curvature equals ay/v
-  this.ax=damp(this.ax,acc,12,dt);this.ay=ay;this.delta=damp(this.delta,clamp(Math.atan(s.wb*ay/Math.max(v*v,12))*1.1-this.slide*Math.sign(this.lean)*.12,-.5,.5),12,dt);
+  this.ax=damp(this.ax,acc,12,dt);this.ay=ay;this.delta=damp(this.delta,clamp(Math.atan(s.wb*ay/Math.max(v*v,12))*1.1-this.slide*Math.sign(this.lean)*.12-this.lr*.05*smooth(6,18,v),-.5,.5),16,dt);
   this.x+=(sy*this.vx+cy*this.vy)*dt;this.z+=(cy*this.vx-sy*this.vy)*dt;this.y=q.y;
   const u=Math.min(1.6,Math.hypot(ay,acc)/Math.max(1,muA*g));this.slipMax=u*.9+this.slide*1.2+this.front;const P=m*Math.hypot(ay,acc)*v*.055*u;
   W[0].Fz=m*g/2-m*acc*s.cgh/s.wb;W[2].Fz=m*g/2+m*acc*s.cgh/s.wb;W[0].sat=u*.9+this.front;W[2].sat=u*.9+this.slide;W[0].slip=this.front+frontLock;W[2].slip=this.slide;this.heat(W[0],P*.55*(acc<0?1.35:.9),v,dt,W[0].Fz*.001);this.heat(W[2],P*.62*(acc>0?1.35:.9)+rearSpin*9e3,v,dt,W[2].Fz*.001);
@@ -211,11 +212,11 @@ export class Bike extends Vehicle{
  crash(v){if(this.crashed||this.grace)return;this.crashed=1;this.crashT=0;this.r+=(Math.random()-.5)*2+Math.sign(this.lean)*1.4;this.oncrash?.(v)}
  wall(q,hw){this.hit=Math.max(0,this.hit-.02);const o=q.d>q.wl-hw?q.d-q.wl+hw:q.d<-q.wr+hw?q.d+q.wr-hw:0;if(!o)return;const sg=Math.sign(o),nx=q.tz*sg,nz=-q.tx*sg;this.x-=nx*Math.abs(o);this.z-=nz*Math.abs(o);
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),bx=sy*nx+cy*nz,by=cy*nx-sy*nz,vn=this.vx*bx+this.vy*by;if(vn<=0)return;this.vx-=1.15*vn*bx;this.vy-=1.15*vn*by;if(vn>1){this.hit=Math.min(1,vn/10);this.onhit?.(vn,this.x,this.z)}
-  if(!this.crashed){if(vn>(this.as.arc?11:5.5)&&!this.grace)this.crash(vn);else{const al=wrapAng(Math.atan2(q.tx,q.tz)-this.yaw);this.yaw+=clamp(al,-.1,.1);const sp=Math.hypot(this.vx,this.vy)*.99;this.vx=sp;this.vy=0;this.lean*=.8}}}
+  if(!this.crashed){if(vn>(this.as.arc?15:6.5)&&!this.grace)this.crash(vn);else{const fw=!this.as.arc&&Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0,al=wrapAng(Math.atan2(q.tx,q.tz)+fw-sg*(fw?-.06:.06)-this.yaw);this.yaw=wrapAng(this.yaw+clamp(al,-.1,.1));const sp=Math.hypot(this.vx,this.vy)*(1-Math.min(.25,vn*.018));this.dA=this.dR=this.drift=this.dC=0;this.vx=sp;this.vy=0;this.lean*=.8}}}
 }
 // what the AI (and the braking guide) can expect from a vehicle right now
-export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=mu*s.mu*(arc?(s.kind==='bike'?1.1:ARC*.97):1);const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
- function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R)}return b}
+export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=mu*s.mu*(arc?ARC*.95:1),PW=arc?PUSH:1;const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
+ function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R*PW)}return b}
  for(let v=0;v<=110;v+=2)pw.push(force(v)/m-.6*s.cda*v*v/m);
  const N=v=>M*(G+A*v*v)*Math.max(.6,1-.05*A*v*v/G);
- return{top:Math.min(top,100),lat:v=>N(v)*(bike?.95:.9),brk:v=>Math.min(N(v)*.9,bike?10.6:99)+.6*s.cda*v*v/m,acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58))}}}
+ return{top:Math.min(top,100),lat:v=>N(v)*(bike?(arc?.93:.76):.9),brk:v=>Math.min(N(v)*.9,bike?(arc?14:9.4):99)+.6*s.cda*v*v/m,acc:v=>{const i=clamp(v/2,0,54.9),f=Math.floor(i),p=lerp(pw[f],pw[f+1],i-f);return Math.min(p,N(v)*(bike?.62:s.awd?.68:s.tract||.58))}}}

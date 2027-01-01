@@ -1,11 +1,15 @@
 import{clamp,damp}from'./util.js';
 export class Input{
- constructor(opt){this.k={};this.o=opt;this.steer=0;this.thr=0;this.brk=0;this.t={l:0,r:0,g:0,b:0,n:0,h:0,x:0,drag:0};this.nos=false;this.tilt=0;this.acts=[];this.pad=null;
+ constructor(opt){this.k={};this.o=opt;this.steer=0;this.thr=0;this.brk=0;this.t={l:0,r:0,g:0,b:0,n:0,h:0,u:0,d:0,x:0,drag:0};this.nos=false;this.tilt=0;this.acts=[];this.pad=null;
   const map={KeyC:'cam',KeyV:'cam',Escape:'pause',KeyP:'pause',KeyE:'up',KeyQ:'down',KeyR:'reset',KeyL:'line',KeyT:'pit',KeyH:'hud'};
-  addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;if(this.live&&/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;this.k[e.code]=1;this.touch=false;if(map[e.code])this.acts.push(map[e.code])});addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>{this.k={};this.t={l:0,r:0,g:0,b:0,n:0,h:0,x:0,drag:0}});
+  addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;if(this.live&&/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;this.k[e.code]=1;this.touch=false;if(map[e.code])this.acts.push(map[e.code])});addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>{this.k={};this.t={l:0,r:0,g:0,b:0,n:0,h:0,u:0,d:0,x:0,drag:0}});
   addEventListener('deviceorientation',e=>{if(e.beta==null)return;const a=screen.orientation?.angle??window.orientation??0;this.tilt=clamp((a===90?e.beta:a===-90||a===270?-e.beta:e.gamma)/28,-1,1);this.hasTilt=true})}
  async askTilt(){try{const D=window.DeviceOrientationEvent;if(D?.requestPermission)return await D.requestPermission()==='granted';return!!D}catch{return false}}
- bind(root){const hold=(id,k)=>{const e=root.querySelector(id);const s=v=>ev=>{ev.preventDefault();this.touch=true;this.t[k]=v;e.classList.toggle('on',!!v);if(v)try{e.setPointerCapture(ev.pointerId)}catch{}};e.addEventListener('pointerdown',s(1));e.addEventListener('pointerup',s(0));e.addEventListener('pointercancel',s(0));e.addEventListener('lostpointercapture',s(0));e.addEventListener('contextmenu',ev=>ev.preventDefault())};hold('#tl','l');hold('#tr','r');hold('#tg','g');hold('#tb','b');hold('#tn','n');hold('#th','h');
+ // every finger holds whichever button it is over, so a thumb can roll from Go onto Drift or from left to right without lifting
+ bind(root){const B={tl:'l',tr:'r',tg:'g',tb:'b',tn:'n',th:'h',tu:'u',td:'d'},on=new Map(),E={};for(const id in B)E[id]=root.querySelector('#'+id);
+  const sync=()=>{const h=new Set(on.values());for(const id in B){const v=h.has(id)?1:0;if(v&&!this.t[B[id]]){if(id==='tu')this.acts.push('up');if(id==='td')this.acts.push('down')}if(this.t[B[id]]!==v){this.t[B[id]]=v;E[id].classList.toggle('on',!!v)}}};
+  const at=(x,y,cur)=>{let b=null,bd=1e9;for(const id in B){const r=E[id].getBoundingClientRect();if(!r.width)continue;const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=Math.hypot(dx,dy)-(id===cur?6:0);if(d<bd){bd=d;b=id}}return bd<26?b:cur&&bd<70?cur:null};
+  root.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.tb'))return;e.preventDefault();this.touch=true;on.set(e.pointerId,e.target.closest('.tb').id);try{root.setPointerCapture(e.pointerId)}catch{}sync()});root.addEventListener('pointermove',e=>{if(!on.has(e.pointerId))return;on.set(e.pointerId,at(e.clientX,e.clientY,on.get(e.pointerId)));sync()});for(const k of['pointerup','pointercancel','lostpointercapture'])root.addEventListener(k,e=>{if(on.delete(e.pointerId))sync()});root.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{on.clear();sync()});
   const w=root.querySelector('#tw'),n=w.querySelector('i');let x0=null;w.addEventListener('pointerdown',e=>{e.preventDefault();x0=e.clientX;this.t.drag=1;this.touch=true;w.setPointerCapture(e.pointerId)});w.addEventListener('pointermove',e=>{if(x0===null)return;this.t.x=clamp((e.clientX-x0)/70,-1,1);n.style.transform=`translateX(${this.t.x*52}px)`});const up=()=>{x0=null;this.t.x=0;this.t.drag=0;n.style.transform=''};w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up)}
  update(dt,v){
   const k=this.k,t=this.t;let L=(k.ArrowLeft||k.KeyA||t.l)?1:0,R=(k.ArrowRight||k.KeyD||t.r)?1:0,g=(k.ArrowUp||k.KeyW||t.g)?1:0,b=(k.ArrowDown||k.KeyS||t.b)?1:0,st=L-R,an=false;this.hb=!!(k.Space||t.h);this.nos=!!(k.ShiftLeft||k.ShiftRight||k.KeyN||t.n);this.back=!!k.KeyB;
@@ -13,7 +17,8 @@ export class Input{
   if(this.touch&&this.o.touch==='tilt'&&this.hasTilt){this.steer=damp(this.steer,-Math.sign(this.tilt)*Math.pow(Math.abs(this.tilt),1.15),14,dt);an=true}
   else if(this.touch&&this.o.touch==='wheel'){this.steer=damp(this.steer,-Math.sign(t.x)*Math.pow(Math.abs(t.x),1.2),15,dt);an=true}
   if(!an){// digital keys: ramp faster when unwinding, gentler at speed
-   const up=this.arc?7/(1+v*.012):4.2/(1+v*.018),dn=7;const s=this.steer;if(st===0)this.steer=Math.abs(s)<dn*dt?0:s-Math.sign(s)*dn*dt;else this.steer=clamp(s+st*dt*(s*st<0?dn+3:up),-1,1)}
-  if(this.touch&&this.o.autogas&&(!b||this.arc&&t.h))g=1;this.thr=clamp(this.thr+(g?6:-9)*dt,0,1)*(g||this.thr>.02?1:0);this.brk=clamp(this.brk+(b?5.5:-10)*dt,0,1)}
+   const up=this.arc?9.5/(1+v*.010):4.2/(1+v*.018),dn=this.arc?11:7;const s=this.steer;if(st===0)this.steer=Math.abs(s)<dn*dt?0:s-Math.sign(s)*dn*dt;else this.steer=clamp(s+st*dt*(s*st<0?dn+3:up),-1,1)}
+  if(this.touch&&!b&&(this.o.throttle==='auto'||t.n||this.arc&&t.h))g=1;// Drift and Nitro keep the throttle open
+  this.thr=clamp(this.thr+(g?6:-9)*dt,0,1)*(g||this.thr>.02?1:0);this.brk=clamp(this.brk+(b?5.5:-10)*dt,0,1)}
  buzz(ms){if(this.touch)try{navigator.vibrate?.(ms)}catch{}const p=[...(navigator.getGamepads?.()||[])].find(p=>p?.vibrationActuator);p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms*2,strongMagnitude:.6,weakMagnitude:.5}).catch(()=>{})}
 }
