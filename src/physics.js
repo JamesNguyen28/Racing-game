@@ -3,6 +3,8 @@ import{COMPOUNDS}from'./conditions.js';
 const G=9.81,PEAK=1.7320508;// tan(60 deg): force curve sin(1.5*atan(PEAK*r)) tops out at normalised slip r=1
 const curve=r=>Math.sin(1.5*Math.atan(PEAK*r));
 export const tempGrip=(T,c)=>{const e=Math.abs(T-c.opt)/c.win;return e<.6?1:Math.max(.72,1-.13*(e-.6)**1.5)};
+// Simulation mode: real tyres on a good surface, with a fifth of whatever cold, wear or water takes away given back, and a limit that lets go gradually
+export const SIM=1.2;const simGrip=g=>(g+(1-g)*.2)*SIM,hold=r=>r>1?1-(1-curve(r))*.5:curve(r);
 const newTyre=(T)=>({Ts:T,Tc:T,wear:0,w:0,Fz:3000,slip:0,sr:0,sa:0,sat:0,grip:1,Fx:0,Fy:0,surf:0});
 class Vehicle{
  constructor(spec,track,cond,assist){this.spec=spec;this.T=track;this.C=cond;this.as=assist;this.setTyre('medium');this.nos=1;this.nosOn=0;this.nosK=0;this.damage=0;this.odo=0;this.warm=0;this.reset(0,0)}
@@ -14,15 +16,19 @@ class Vehicle{
   const w=c.waterAt(q.s,d,q.line);t.water=this.inTunnel(q.s)?0:w;
   if(s===0)g*=this.inTunnel(q.s)?1:c.grip(this.cp,q.s,d,q.line,q.hw,v);else if(s===1)g*=(this.inTunnel(q.s)?1:c.grip(this.cp,q.s,d,q.line,q.hw,v))*(w>.15?.82:.97);
   else{const m=Math.min(1,c.water*.8);g=s===2?lerp(.46,.24,m):lerp(.5,.42,m);if(c.snowD>.05)g=Math.min(g,.22)}
-  t.surf=s;t.grip=g;return this.spec.mu*g}
+  t.surf=s;t.grip=g;if(!this.as.arc&&s<2)g=simGrip(g);return this.spec.mu*g}
  inTunnel(s){const t=this.T.tunnel;return!!t&&s>t[0]&&s<t[1]}
  heat(t,power,v,dt,load){const c=this.C,wet=Math.min(1.6,t.water||0),k=this.spec.kind==='bike'?2.2:1;
   const amb=lerp(c.air,c.track,.45),cool=(.018+.0011*v)*(1+wet*.75)*(t.surf===2?1.4:1)*(c.snowD>.2?1.25:1);
   t.Ts+=dt*((power*k*this.hk+load*v*.0105*k)/this.hc-(t.Ts-amb)*cool-(t.Ts-t.Tc)*.3);t.Tc+=dt*((t.Ts-t.Tc)*.045-(t.Tc-amb)*.0012);t.Ts=clamp(t.Ts,-20,240);
   const over=Math.max(0,t.Ts-this.cp.opt-this.cp.win)*.03,dry=(this.tyre==='wet'||this.tyre==='inter'||this.tyre==='snow')&&wet<.12&&c.snowD<.1?2.2:1;t.wear=Math.min(1,t.wear+dt*this.as.wear*this.cp.wear*dry*(power*k*1.1e-8*(1+over)+v*2e-7))}
- // Nitro: a full bottle lasts 4.5 s. It refills slowly on the move, faster in another car's slipstream.
- nitro(dt,inp,v){const on=this.as.nitro&&inp.nos&&inp.thr>.25&&this.gear>0&&!inp.hold&&!this.crashed&&(this.nosOn?this.nos>0:this.nos>.08);this.nosOn=on?1:0;this.nos=clamp(this.nos+(on?-dt/4.5:v>8?dt/40*(1+1.6*(this.draft||0)):0),0,1);const t=on?1:this.bst>0?.85:0;this.nosK=damp(this.nosK,t,t>this.nosK?14:6,dt);return this.nosK}
- arc0(){this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=this.dC=this.dF=this.dE=this.dB=this.bst=this.snap=0}
+ // Nitro: one tap lights it and it burns until the bottle is empty or you brake. Each further tap adds a stage: more push, shorter burn.
+ // While stage 1 burns, a window slides past on the gauge; a tap inside it is a perfect nitro, top power at the slow burn rate.
+ // It refills by drifting, by passing close to rivals, in a slipstream, and slowly on the move.
+ nitro(dt,inp,v){const tap=inp.nos&&!this.nW;this.nW=inp.nos?1:0;let l=this.nL||0;if(!this.as.nitro||this.gear<1||inp.hold||this.crashed||inp.brk>.15||this.nos<=0||!this.as.arc&&inp.thr<.25)l=0;
+  else if(tap){if(!l){if(this.nos>.08){l=1;this.nZ=this.nos>.3?[this.nos*.40,this.nos*.56]:null;this.onnos?.(1)}}else if(l===1&&this.nZ&&this.nos>=this.nZ[0]&&this.nos<=this.nZ[1]){l=4;this.onnos?.(4)}else if(l<3){l++;this.onnos?.(l)}}
+  if(l!==1)this.nZ=null;this.nL=l;this.nosOn=l?1:0;this.nos=clamp(this.nos+(l?-dt/NOS[l][0]:v>8?dt/45*(1+1.6*(this.draft||0)):0),0,1);const b=this.bst>0?.85:0,t=l?NOS[l][2]:b,w=l?Math.max(b,NOS[l][1]):b;this.nosK=damp(this.nosK,t,t>this.nosK?14:6,dt);this.nP=damp(this.nP||0,w,w>(this.nP||0)?14:6,dt);return this.nP}
+ arc0(){this.dA=this.dR=this.drift=this.dT=this.dX=this.sst=this.dC=this.dF=this.dE=this.dB=this.bst=this.snap=this.nL=this.nP=this.nW=0;this.nZ=null}
  torqueAt(r){const s=this.spec;return r>s.max?0:table(s.torque,r)}
  autoshift(dt,drvV){const s=this.spec;this.shiftT=Math.max(0,this.shiftT-dt);this.shiftCd=Math.max(0,(this.shiftCd||0)-dt);if(!this.as.auto||this.shiftT>0)return;
   const g=this.gear;if(g>0&&this.rpm>s.max*.965&&g<s.gears.length&&this.shiftCd<=0&&this.vx>4)this.shift(1);
@@ -44,7 +50,7 @@ class Vehicle{
   const rs=this.dA?1+Math.min(.4,Math.abs(this.dA)*.6)*thr:1;this.autoshift(dt,Math.max(0,this.vx)*rs);const gr=this.gear===-1?3.2*s.fd:s.gears[this.gear-1]*s.fd,er=v0/s.R*gr*9.549,launch=this.gear<=1&&er<s.max*.5;
   this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr:Math.min(s.max,Math.max(launch?lerp(s.idle,s.max*.55,thr):s.idle,er*rs))+(this.shiftT>0?-400:0),launch?9:24,dt);
   this.bst=Math.max(0,(this.bst||0)-dt);const nk=this.nitro(dt,inp,v0);let F=0;if(!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(this.shiftT>0?.5:1)*(1-.25*this.damage)*PUSH*(1+.75*nk)*gr*.92/s.R;
-  const trac=m*(bike?Math.min(cap*.62,11.5)*(1+.35*nk):cap*.72);this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0)F=trac;if(thr<.05&&v0>4)F-=.09*m*G*er/s.max;
+  const trac=m*(bike?Math.min(cap*.62,11.5)*(1+.35*nk):cap*.72*(1+.22*nk));this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0)F=trac;if(thr<.05&&v0>4)F-=.09*m*G*er/s.max;
   let B=brk*m*Math.min(cap*(bike?.78:.92),G*(bike?1.75:2.6)+down/m)*(1-.2*this.damage);this.absOn=0;
   // ---- drift
   const ok=v0>8&&this.gear>0&&!inp.hold&&this.off<4&&!this.grace,tap=!bike&&brk>.25&&thr>.3&&Math.abs(st)>.55;this.dX=Math.max(0,(this.dX||0)-dt);
@@ -80,6 +86,8 @@ class Vehicle{
    const along=wrapAng(Math.atan2(q.tx,q.tz)+(Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0)-this.yaw),v1=Math.hypot(this.vx,this.vy);if(!rev&&v1>3&&Math.abs(along)<1){const g=Math.min(vb*.985,Math.max(v1,vb*Math.cos(along)*.97)),e=along*.14;this.yaw=wrapAng(this.yaw+e);this.vx=g;this.vy=0;this.dA=this.dR=0;this.drift=0;this.dC=0;this.dX=.3;this.r=0}}}
 }
 // arcade tyres and engine, compared with the simulated ones, and the seconds of slide that charge each boost stage
+// nitro stages 1 to 3 and perfect: seconds from a full bottle, push, flame size
+export const NOS=[0,[5.5,.8,.78],[3.9,1.2,.95],[2.8,1.65,1.12],[5.2,1.75,1.2]];
 export const ARC=1.42,PUSH=1.34,DRIFT=[.75,1.7,3];
 export class Car extends Vehicle{
  constructor(...a){super(...a)}
@@ -112,12 +120,12 @@ export class Car extends Vehicle{
   this.tcOn=0;if(as.tc&&Te>0){const sl=Math.max(W[2].sr,W[3].sr)*Math.sign(gr);const l=lerp(1.9,1.0,as.tc);if(sl>l){const cut=clamp(1-(sl-l)*2.2,.04,1);Tw*=cut;this.tcOn=1}const beta=Math.abs(Math.atan2(this.vy,Math.max(3,Math.abs(this.vx))));if(as.esc&&beta>.1)Tw*=clamp(1-(beta-.1)*3.5*as.esc,.15,1)}
   const tf=Tw>0?s.awd*smooth(20,40,v)+(s.awd?.04:0):0,lock=(W[2].w-W[3].w)*(thr>.1?90:45);
   const drv=[Tw*tf/2,Tw*tf/2,Tw*(1-tf)/2-lock,Tw*(1-tf)/2+lock];
-  const Bmax=m*G*s.mu*s.R*1.32*s.brake;const hb=inp.hb?1:0;
+  const Bmax=m*G*s.mu*SIM*s.R*1.32*s.brake;const hb=inp.hb?1:0;
   const cd=Math.cos(this.delta),sd=Math.sin(this.delta);let FX=0,FY=0,MZ=0,muS=0;this.absOn=0;this.slipMax=0;this.off=0;
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);this.kerb=0;
   for(let i=0;i<4;i++){
    const w=W[i],f=i<2,lx=f?a:-b,ly=(i%2?-1:1)*s.track/2;// body frame: x fwd, y left
-   const wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly;const d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;const mu=this.mu(w,q,d,v)*(f?1:s.rg||1);muS+=mu*w.Fz;
+   const wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly;const d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;const mu=this.mu(w,q,d,v)*(f?1:s.rg||1.035);muS+=mu*w.Fz;
    if(w.surf>1)this.off++;if(w.surf===1&&!T.def.city&&!T.def.mt||w.surf===1&&Math.abs(d)<q.hw+.5)this.kerb++;
    let ux=this.vx-this.r*ly,uy=this.vy+this.r*lx;if(f){const t=ux*cd+uy*sd;uy=-ux*sd+uy*cd;ux=t}
    const av=Math.abs(ux),loadS=1-.05*(w.Fz/(m*G/4)-1);// load sensitivity
@@ -126,9 +134,9 @@ export class Car extends Vehicle{
    let brT=Bmax*brk*(f?s.bb:1-s.bb)/2*(1-.2*this.damage);if(hb&&!f)brT+=Bmax*.4;
    const J=1.35,sr0=(w.w*s.R-ux)/den/pk;if(as.abs&&brk>0&&sr0*Math.sign(ux||1)<-1.05&&v>3){const x=clamp(1-(Math.abs(sr0)-1.05)*3,.05,1);brT*=x;this.absOn=1}
    // implicit wheel-speed update keeps the stiff slip loop stable at this step size
-   const rho0=Math.hypot(sr0,lat),g0=rho0>1e-4?D*curve(rho0)/rho0:D*1.5*PEAK,dF=g0*s.R/den/pk;
+   const rho0=Math.hypot(sr0,lat),g0=rho0>1e-4?D*hold(rho0)/rho0:D*1.5*PEAK,dF=g0*s.R/den/pk;
    let wn=(w.w+dt/J*(drv[i]-s.R*(g0*(-ux/den/pk))))/(1+dt/J*s.R*dF);const bd=dt/(J+dt*s.R*dF)*brT;wn=Math.abs(wn)<=bd?0:wn-Math.sign(wn)*bd;if(brT>0&&bd>0&&wn===0&&av>4&&as.abs)wn=ux/s.R*.86;w.w=wn;
-   const sr=(wn*s.R-ux)/den/pk,rh=Math.hypot(sr,lat),k=rh>1e-4?D*curve(rh)/rh:0;let fx=k*sr,fy=-k*lat;if(v<1.2){const z=v/1.2;fy=fy*z-this.vy*m*2*(1-z);if(thr<.05||inp.hold)fx=fx*z-ux*m*2*(1-z)}
+   const sr=(wn*s.R-ux)/den/pk,rh=Math.hypot(sr,lat),k=rh>1e-4?D*hold(rh)/rh:0;let fx=k*sr,fy=-k*lat;if(v<1.2){const z=v/1.2;fy=fy*z-this.vy*m*2*(1-z);if(thr<.05||inp.hold)fx=fx*z-ux*m*2*(1-z)}
    if(w.surf>1){const drag=(w.surf===3?.3:.05)*w.Fz*Math.min(1,av/3);fx-=Math.sign(ux)*drag}
    w.sr=sr;w.sa=lat;w.sat=rh;w.slip=Math.max(0,rh-1);w.Fx=fx;w.Fy=fy;this.slipMax=Math.max(this.slipMax,rh*(av>4||Math.abs(wn*s.R)>6?1:0));
    this.heat(w,(Math.abs(fx*(wn*s.R-ux))+Math.abs(fy*uy)),v,dt,w.Fz*.001);
@@ -215,7 +223,7 @@ export class Bike extends Vehicle{
   if(!this.crashed){if(vn>(this.as.arc?15:6.5)&&!this.grace)this.crash(vn);else{const fw=!this.as.arc&&Math.cos(this.yaw-Math.atan2(q.tx,q.tz))<0?Math.PI:0,al=wrapAng(Math.atan2(q.tx,q.tz)+fw-sg*(fw?-.06:.06)-this.yaw);this.yaw=wrapAng(this.yaw+clamp(al,-.1,.1));const sp=Math.hypot(this.vx,this.vy)*(1-Math.min(.25,vn*.018));this.dA=this.dR=this.drift=this.dC=0;this.vx=sp;this.vy=0;this.lean*=.8}}}
 }
 // what the AI (and the braking guide) can expect from a vehicle right now
-export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=mu*s.mu*(arc?ARC*.95:1),PW=arc?PUSH:1;const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
+export function capability(spec,mu,arc){const s=spec,m=s.m,bike=s.kind==='bike',A=.6*(s.clf+s.clr)/m,M=s.mu*(arc?mu*ARC*.95:simGrip(mu)*.94),PW=arc?PUSH:1;const pw=[];const top=(()=>{for(let v=30;v<110;v+=.5){if(force(v)/m<.6*s.cda*v*v/m+.2)return v}return 110})();
  function force(v){let b=0;for(const g of s.gears){const r=v/s.R*g*s.fd*9.549;if(r<s.max)b=Math.max(b,table(s.torque,Math.max(r,s.max*.4))*g*s.fd*.92/s.R*PW)}return b}
  for(let v=0;v<=110;v+=2)pw.push(force(v)/m-.6*s.cda*v*v/m);
  const N=v=>M*(G+A*v*v)*Math.max(.6,1-.05*A*v*v/G);

@@ -15,18 +15,21 @@
 <body>
 <canvas id="gl" aria-label="Race view"></canvas>
 <div id="hud" hidden>
- <div id="pos"><b id="hpos">1</b><span id="hof">/8</span><div id="hlap">Lap 1/3</div></div>
- <div id="tim"><div id="ht">0:00.000</div><div id="hd"></div><div id="hs"><i></i><i></i><i></i></div><div id="hb"></div></div>
- <canvas id="map" width="300" height="300" aria-hidden="true"></canvas>
- <div id="tyres"><div class="ty"><i></i><i></i><i></i><i></i></div><div id="tinfo"></div></div>
- <div id="wx"></div>
- <div id="spd"><div id="rpm"></div><div class="r"><b id="hg">N</b><div><span id="hv">0</span><small>km/h</small></div></div><div id="nos"><b>Nitro</b><span><i></i></span></div><div id="aid"><span id="aabs">ABS</span><span id="atc">TC</span><span id="adr">Draft</span></div></div>
- <div id="drift"><small>Drift</small><b>0</b><span></span><em><i></i></em></div><div id="msg" role="status"></div><div id="flag"></div>
- <div id="touch"><div id="tl" class="tb">◀</div><div id="tr" class="tb">▶</div><div id="tw"><i></i></div><div id="tb" class="tb pd">Brake</div><div id="tg" class="tb pd">Go</div><div id="tn" class="tb pd">Nitro</div><div id="th" class="tb pd">Drift</div><div id="td" class="tb">Gear −</div><div id="tu" class="tb">Gear +</div></div>
- <div id="tk"><button id="bcam" aria-label="Change camera">Camera</button><button id="brst" aria-label="Reset to track">Reset</button><button id="bpit">Pit</button><button id="bpause" aria-label="Pause">Pause</button></div>
+ <div id="fl">
+  <div id="pos" class="gl"><div><b id="hpos">1</b><span id="hof">/8</span></div><div id="hlap">Lap 1/3</div></div>
+  <div id="tim" class="gl"><div id="ht">0:00.000</div><div id="hd"></div><div id="hs"><i></i><i></i><i></i></div><div id="hb"></div></div>
+  <div id="side" class="gl"><canvas id="map" width="300" height="300" aria-hidden="true"></canvas><div id="wx"></div></div>
+  <div id="tyres" class="gl"><div class="ty"><i></i><i></i><i></i><i></i></div><div id="tinfo"></div></div>
+  <div id="spd" class="gl"><div id="rpm"></div><div class="r"><b id="hg">N</b><div><span id="hv">0</span><small>km/h</small></div></div><div id="nos"><b>Nitro</b><span><i></i><u></u></span></div><div id="aid"><span id="aabs">ABS</span><span id="atc">TC</span><span id="adr">Draft</span></div></div>
+ </div>
+ <div id="drift"><small>Drift</small><b>0</b><span></span><em><i></i></em><q></q></div><div id="msg" role="status"></div><div id="flag"></div>
+ <div id="touch"><div id="tl" class="tb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div id="tr" class="tb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div id="tw"><i></i></div><div id="tb" class="tb pd">Brake</div><div id="tg" class="tb pd">Go</div><div id="tn" class="tb pd">Nitro</div><div id="th" class="tb pd">Drift</div><div id="td" class="tb">Gear −</div><div id="tu" class="tb">Gear +</div></div>
+ <div id="tk"><button id="bcam" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="brst" aria-label="Reset to track" title="Reset to track (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.200M5 4v4.500h4.500"/></svg></button><button id="bpit" title="Pit this lap (T)">Pit</button><button id="bpause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button></div>
 </div>
+<div id="photo" hidden><span>Drag to look. Pinch or scroll to zoom. Two fingers, right-drag or WASD to move.</span><button id="phx">Done</button></div>
 <main id="menu"></main>
 <div id="over" hidden></div>
+<div id="turn"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="48" rx="5"/><path d="M29 50h6"/></svg><p>Hold your phone upright</p><small>The game is paused.</small></div></div>
 <div id="load"><div><p class="mark">Wetline</p><div class="bar"><i></i></div><p id="lt">Starting</p></div></div>
 <script type="module" src="/src/main.js"></script>
 </body>

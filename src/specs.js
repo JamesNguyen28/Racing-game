@@ -13,3 +13,6 @@ export const VEHICLES={
  bike:{id:'bike',name:'Kestrel RR 1000',cls:'Superbike',kind:'bike',power:'225 hp',blurb:'Lean to 60°, fight wheelies, brake early. The rider falls if you ask too much.',
   m:255,wb:1.44,cgh:.62,cgf:.5,R:.32,tw:.2,len:2.1,wid:.75,track:.4,torque:tq(118,11500,14500),idle:1500,max:14500,gears:[2.6,2.05,1.72,1.48,1.3,1.18],fd:4.9,
   cda:.5,clf:.05,clr:.03,mu:1.52,colors:['#c20e14','#0f4c9c','#f2b705','#14181b','#0d7a5f','#f4f4f0']}};
+
+// Measured by tools/measure.js with the game's own physics: top speed km/h, 0-100 km/h s, cornering at 150 km/h in g, 200-0 km/h m, 0-200 km/h s. Dry, medium tyres, no nitro.
+export const STATS={gt:{arcade:[316,1.9,2.6,66,5.6],sim:[303,2.9,2.2,73,8.3]},proto:{arcade:[378,1.7,3.2,56,4.1],sim:[338,2.2,2.4,63,5.7]},formula:{arcade:[375,1.6,4.5,48,3],sim:[339,2.4,3,51,4.6]},bike:{arcade:[301,2.5,2.2,82,5.6],sim:[279,2.5,1.7,105,5.8]}};

@@ -36,13 +36,13 @@ Start the installed app once while online. After that it needs no connection.
 | Gears | E up, Q down | RB, LB or X |
 | Drift, handbrake | Space | B |
 | Look back | B | |
-| Nitro | Shift or N | A |
+| Nitro (tap) | Shift or N | A |
 | Pit this lap | T | D-pad up |
 | Reset to track | R | View |
 | Racing line | L | |
 | Pause, change weather | P or Esc | Menu |
 
-Touch: hold Go, Brake, Drift and Nitro; steer with buttons, a slider or tilt (Settings). A thumb can slide from one button to the next.
+Touch: hold Go, Brake and Drift, tap Nitro; steer with buttons, a slider or tilt (Settings). A thumb can slide from one button to the next.
 
 ## How the weather works
 
@@ -61,7 +61,11 @@ Touch: hold Go, Brake, Drift and Nitro; steer with buttons, a slider or tilt (Se
 - **My cars** (Machine tab) loads a `.glb` model, or a `.zip` containing one. The game finds the wheels, scale and exhausts itself. The file stays in that browser and is never uploaded.
 - **Đèo Mây** is a 4.3 km mountain road: a climb to the summit, then six linked hairpins down past lanterns and timber houses. Choosing it sets the time to 21:30; change it in the Conditions tab. In Arcade, the best drift score for one lap is saved for each track and vehicle.
 - **Spectators** are 3D models in the grandstands and along the fences. They wave, turn to follow your car, and dress for the season and the rain. Marshals wear orange.
-- **Nitro** gives up to 60% more power for 4.5 seconds from a full bottle. It refills slowly as you drive, faster in a slipstream. Rivals use it on the straights too. Turn it off in the Race tab; lap records are kept separately with it on and off.
+- **Nitro**: tap once to light it and it burns until the bottle is empty or you brake. Tap again for stage 2 and 3: more push, shorter burn. While stage 1 burns, tap inside the purple window on the gauge for a perfect nitro: top power at the slow burn rate. Drifts, near misses and slipstreams refill it. Turn it off in the Race tab; lap records are kept separately with it on and off.
+- **Rewards**: a finished slide is graded Good, Great or Perfect, refills nitro and pays credits. Near misses and race results pay too. Credits buy the reward paints in the Machine tab and are saved on the device.
+- **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
+- **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
+- **Phones** are played upright. Turning one on its side pauses the game.
 - **Rivals** decide something at every corner: brake a little earlier or later, dive for the inside, or make one defensive move. They leave a car's width when you are alongside. They also lock up or run wide, more often under pressure, in the rain and at lower difficulty.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
@@ -104,6 +108,8 @@ Motion blur has its own switch in Settings.
 | Subsurface scattering | Leaves and grass glow when the sun is behind them |
 | Particles | `Particles` and `Splash` in `fx.js`, animated on the GPU |
 | Volumetric clouds | `clouds.js`: clouds marched through 3D noise made on the GPU, redrawn a strip at a time (Medium and up) |
+| Gloss paint, rain on the bodywork | `paint.js`: lacquer over flake, beads and runs of water that follow gravity and speed |
+| Floating race display | `sway` in `main.js`, switch in Settings |
 | Exhaust smoke, nitro light | `exhaust` in `main.js`, `Flames` in `fx.js` |
 | Volumetric fog | `Volume` in `fx.js`: marched through the shadow map, so trees and buildings cut shafts through it |
 | Motion blur, ACES tone mapping | `Post` in `fx.js` |
@@ -129,6 +135,7 @@ Motion blur has its own switch in Settings.
 | `src/fleet.js` | Instanced rivals and wheels, far car bodies |
 | `src/open.js` | Single-seater and superbike: materials, liveries, cockpit, rider |
 | `src/vehicles.js` | Builds each vehicle, wheels |
+| `src/paint.js` | Gloss paint and rain drops |
 | `src/garage.js` | My cars: reads and stores models you load |
 | `src/clouds.js` | Volumetric clouds |
 | `src/assets.js`, `src/assets/` | Asset loader and baked models and textures |
