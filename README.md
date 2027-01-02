@@ -79,6 +79,20 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 - **Rivals** play by your rules: the same nitro tank with the same stages and perfect window, the same boosts for drifting or hard cornering, the same slipstream and nitro strips. Difficulty sets how well they use them, how close to the limit they drive, how late they brake, how hard they attack and defend, how much room they leave and how often they make mistakes. Before each race the game works out a good driver's lap for that track, machine and handling mode and tunes the field against it, so a level is about as hard everywhere. They are never sped up because you are ahead; on Easy and Medium a leader far in front eases off a little.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
+## Settings screen
+
+Settings fills the screen: tabs on top, one line per setting, and what the chosen line does beside it. The picture behind it is a drawn dusk with the circuit you picked. Nothing is an image file.
+
+| Tab | What you can set |
+|---|---|
+| Graphics | Quality, motion blur, speed effects. A new quality loads when you leave Settings, or after the race if you changed it while paused |
+| Sound | Master volume, and engine, effects and menu on their own |
+| Controls | Gears, throttle and touch steering (touch screens), steering sensitivity, stick dead zone, vibration |
+| Camera | View, field of view, chase distance, shake |
+| Display | km/h or mph, Clean or Full display, display size, button size and visibility (touch screens), floating display, racing line |
+
+Every menu works by touch, mouse, keys and controller: arrows or D-pad to move, Enter or A to select, Esc or B to go back, Q and E or the shoulder buttons to change tab. In Settings, Del or X resets one line; Shift Del or Y resets the tab.
+
 ## Graphics settings
 
 | Setting | What it adds |
@@ -149,6 +163,7 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/vehicles.js` | Builds each vehicle, wheels |
 | `src/wlm.js` | Unpacks the compressed models |
 | `src/xp.js` | Experimental graphics: bounced light, contact shadows, road reflections, temporal anti-aliasing, lens |
+| `src/settings.js`, `src/menu.css`, `src/art.js` | Settings screen, the look of all menus, the dusk picture |
 | `src/turn.js` | Keeps phones and tablets in landscape |
 | `src/rush.js` | Speed effects: streaks, ignition ring, edge light |
 | `src/pads.js` | Nitro strips: where they go and how they look |

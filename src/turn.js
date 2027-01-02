@@ -13,3 +13,9 @@ addEventListener('resize',fit);addEventListener('load',fit);fit();
 // needs a tap in a browser tab; an installed copy may do it straight away
 export async function hold(tap){if(!touch||!screen.orientation?.lock)return;try{await screen.orientation.lock('landscape')}catch{if(tap&&!document.fullscreenElement&&root.requestFullscreen)try{await root.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}}
 hold();
+// Browsers do not drag their own sliders properly on a page that has been rotated, so do it here while it is.
+let sl=null;const drag=(e,tap)=>{const B=box(sl.el),p=at(e),x=p.x??p[0];if(!tap&&!sl.on){if(Math.abs(x-sl.x)<5)return;sl.on=true;sl.el.setPointerCapture?.(e.pointerId)}
+ const el=sl.el,a=+el.min,b=+el.max,s=+el.step||1,k=Math.min(1,Math.max(0,(x-B.left-4)/(B.right-B.left-8))),v=+(a+Math.round(k*(b-a)/s)*s).toFixed(4);if(+el.value!==v||sl.v!==v){sl.v=v;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};
+document.addEventListener('pointerdown',e=>{if(!turned()||e.target.type!=='range')return;const p=at(e);sl={el:e.target,x:p.x??p[0],id:e.pointerId}},true);
+document.addEventListener('pointermove',e=>{if(sl&&e.pointerId===sl.id)drag(e)},true);
+document.addEventListener('pointerup',e=>{if(sl&&e.pointerId===sl.id){drag(e,true);sl=null}},true);document.addEventListener('pointercancel',()=>{sl=null},true);
