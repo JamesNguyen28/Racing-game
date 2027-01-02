@@ -136,7 +136,7 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/specs.js` | Vehicle data. Start here to tune or add a vehicle |
 | `src/world.js`, `src/env.js`, `src/textures.js` | Scenery, sky, light, rain, generated textures |
 | `src/crowd.js` | Spectators: instanced models in three levels of detail, far cards drawn from the same models, clothing and animation shaders |
-| `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades |
+| `src/nature.js` | Trees (meshes near, lit cards far), undergrowth, grass blades, wildflowers. The thirteen plants are grown by `tools/bake/trees.js` and baked with `tools/bake_leaves.py`, then `tools/bake_nature.py` |
 | `src/closed.js` | Halcyon GT and Aubrac prototype: materials, liveries, cockpit, arms |
 | `tools/car/` | The modelling scripts for the vehicles (Python with Blender's `bpy`). `build.py` makes the four closed cars (`more.py` holds the Tarrano and Halvard), `pack.mjs` compresses models for `src/wlm.js`, `f1.py` the single-seater, `moto.py` the superbike, `bake.mjs` packs them. `people.py` models the spectators |
 | `src/shared.js` | Noise, shared shader uniforms, scratch pools |
