@@ -60,6 +60,7 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 ## Racing
 
 - **Pit stops** happen on the move. T or the Pit button opens a board on the right with the advised tyre already picked; choose another while you drive. The car gets its new tyres and any repairs as it crosses the line, at full speed.
+- **Knockdowns** (Arcade, Drift and Grip races): ram a rival with nitro burning, slam it into the barrier, or hit it hard enough without. It flips, time slows down and the camera cuts to the crash while the game steers for you; you get a third of a bottle of nitro. Wrecked cars are back on the road after 5 seconds and cannot be hit for the next 2.4. A tumbling car can take others out. From Medium up rivals can wreck you the same way, but never while your nitro burns or for 14 seconds after your last wreck, and a very fast hit square into a barrier wrecks you too. The Race tab has switches for knockdowns and for the camera.
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
 - **Handling** has four modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Drift** has a loose tail: hold the steering on full power or press the button and the car slides, then steer and hold it on the throttle. Opposite steering straightens it; with the button held it swings into the next slide. **Grip** corners on rails: no slides, and the button becomes a pivot for very tight turns. Hard cornering charges a slingshot that fires when you straighten up. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. The brake only ever slows the car. Each keeps its own lap records and ghosts.
 - **Drifting** (Arcade): above 40 km/h, hold Drift and steer. Hold the steering to set the line, and steer fully the other way to swing the slide over. Let go of Drift to straighten up with a boost. The longer the slide, the bigger the boost, in three stages. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
@@ -74,7 +75,7 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 - **Drift grades**: a finished slide is graded Good, Great or Perfect and refills the nitro.
 - **Machine stats** in the Machine tab are measured with the game's own physics by `tools/measure.js`, for the handling mode you have chosen. Run it again after tuning a vehicle.
 - **Free camera**: the last view on the camera button. Drag to look around, pinch or scroll to zoom. From the pause menu it can also leave the car (two fingers, right-drag or WASD).
-- **Phones** are played sideways. Holding one upright pauses the game and asks you to turn it. On Android, starting a race also goes full screen.
+- **Phones** are played sideways, however the device is held. On Android, starting a race also goes full screen.
 - **Rivals** play by your rules: the same nitro tank with the same stages and perfect window, the same boosts for drifting or hard cornering, the same slipstream and nitro strips. Difficulty sets how well they use them, how close to the limit they drive, how late they brake, how hard they attack and defend, how much room they leave and how often they make mistakes. Before each race the game works out a good driver's lap for that track, machine and handling mode and tunes the field against it, so a level is about as hard everywhere. They are never sped up because you are ahead; on Easy and Medium a leader far in front eases off a little.
 - **Listen to the tyres.** A low scrub starts at about two thirds of the grip, a squeal rises to the limit, and a rough falling tear means you are past it. Front tyres sound higher than rear tyres. A shriek is a locked wheel. In standing water you hear hiss instead.
 
@@ -148,6 +149,7 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | `src/vehicles.js` | Builds each vehicle, wheels |
 | `src/wlm.js` | Unpacks the compressed models |
 | `src/xp.js` | Experimental graphics: bounced light, contact shadows, road reflections, temporal anti-aliasing, lens |
+| `src/knock.js` | Knockdowns: tumbling wrecks and loose bodywork |
 | `src/turn.js` | Keeps phones and tablets in landscape |
 | `src/rush.js` | Speed effects: streaks, ignition ring, edge light |
 | `src/pads.js` | Nitro strips: where they go and how they look |

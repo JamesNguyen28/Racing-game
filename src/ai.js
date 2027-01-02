@@ -38,7 +38,9 @@ export class Rival{
    this.padT=0;const P=race.pads;if(P&&race.nitro&&this.nos<.35+.4*ag&&!this.guard)for(let i=0;i<P.length;i++){let g=P[i].s-this.s;if(g<0)g+=L;if(g>4&&g<this.v*2.6&&(dc>g+this.v*.9||Math.abs(P[i].d-q.line)<2)&&Math.random()<.35+ag){this.offT=P[i].d-T.at(P[i].s).line;this.padT=1;break}}}
   if(this.defd===1&&!inC&&!car&&side&&dc<this.v*4.5)this.offT=side*(r-.6)-q.line;
   this.off=damp(this.off,this.offT,1.1+.9*ag,dt);this.push=clamp(this.push,-2.4,2.4);this.off+=this.push*dt*2.2;this.push*=1-dt*2.5;
-  if(car){const cl=this.v-car.v,safe=len*.98+Math.max(0,cl)*(.62-.27*ag)+1.5-1.1*ag;if(gapA<safe)vmax=Math.min(vmax,car.v-(safe-gapA)*.9);}
+  // on Hard and Expert a rival on nitro may go for your bumper instead of waiting for a gap
+  const ram=race.ko&&race.ramOk&&car?.me&&this.nL&&ag>.45&&!inC&&dc>this.v*1.2&&gapA<26;if(ram&&!this.ram)race.onram?.(this);this.ram=ram;if(ram){this.offT=car.d-q.line;lo=-1e9;hi=1e9}
+  if(car&&!ram){const cl=this.v-car.v,safe=len*.98+Math.max(0,cl)*(.62-.27*ag)+1.5-1.1*ag;if(gapA<safe)vmax=Math.min(vmax,car.v-(safe-gapA)*.9);}
   if(nose&&inC)vmax=Math.min(vmax,nose*(.975+.03*ag));
   // ---- boosts out of corners. Arcade and Drift: a held slide charges them. Grip: cornering load does. Same thresholds and lengths as the player's.
   const cap=race.cap,A=race.arc|0,load=inC?Math.min(1,this.v*this.v*Math.abs(q.k)/Math.max(1,cap.lat(this.v))):0;let want=0;

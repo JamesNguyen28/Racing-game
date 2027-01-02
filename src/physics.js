@@ -187,7 +187,7 @@ export class Car extends Vehicle{
    const bx=sy*nx+cy*nz,by=cy*nx-sy*nz;// wall normal in body frame
    const vn=(this.vx-this.r*fy)*bx+(this.vy+this.r*fx)*by;if(vn>0){const s=this.spec,arm=fx*by-fy*bx,j=1.18*vn/(1/s.m+arm*arm/s.Iz);this.vx-=j/s.m*bx;this.vy-=j/s.m*by;this.r-=j*arm/s.Iz*.8;
     const tx=-by,ty=bx,vt=this.vx*tx+this.vy*ty,f=Math.min(Math.abs(vt),.28*j/s.m);this.vx-=Math.sign(vt)*f*tx;this.vy-=Math.sign(vt)*f*ty;
-    if(vn>1.2){this.hit=Math.min(1,vn/14);this.onhit?.(vn,px,pz);if(this.as.damage)this.damage=Math.min(1,this.damage+Math.max(0,vn-4)*.012)}}}
+    if(vn>1.2){this.hit=Math.min(1,vn/14);this.onhit?.(vn,px,pz);this.onwall?.(vn,px,pz,nx,nz);if(this.as.damage)this.damage=Math.min(1,this.damage+Math.max(0,vn-4)*.012)}}}
  }
 }
 export class Bike extends Vehicle{
