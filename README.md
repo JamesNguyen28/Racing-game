@@ -117,7 +117,7 @@ Motion blur has its own switch in Settings. Phones and tablets leave out motion 
 | Subsurface scattering | Leaves and grass glow when the sun is behind them |
 | Particles | `Particles` and `Splash` in `fx.js`, animated on the GPU |
 | Volumetric clouds | `clouds.js`: clouds marched through 3D noise made on the GPU, redrawn a strip at a time (Medium and up) |
-| Gloss paint, rain on the bodywork | `paint.js`: lacquer over flake, beads and runs of water that follow gravity and speed |
+| Gloss paint, rain on the bodywork | `paint.js`: lacquer over flake, beads and runs of water that follow gravity and speed; Low and Medium use one layer of larger drops |
 | Floating race display | `sway` in `main.js`, switch in Settings |
 | Clean race display (default) or Full, in Settings | `.clean` block at the end of `style.css`, `say` classes in `hud()` in `main.js` |
 | Exhaust smoke, nitro light | `exhaust` in `main.js`, `Flames` in `fx.js` |
