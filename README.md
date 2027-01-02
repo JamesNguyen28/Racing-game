@@ -81,7 +81,7 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 
 ## Corner arrows
 
-Rows of glowing boards stand on the outside wall of every real corner and point the way the road goes. Amber is a medium corner, red a tight one. Light runs along them, the next corner is the brightest, and it flashes faster when you arrive too quickly. They are on for every circuit and handling mode; switch them off in Settings, Display.
+Rows of glowing boards stand on the outside wall of every real corner and point the way the road goes. Amber is a medium corner, red a tight one. Light runs along them, the next corner is the brightest, and it flashes faster when you arrive too quickly. They are experimental and off by default; switch them on in Settings, Display. They work on every circuit and in every handling mode.
 
 ## Settings screen
 
@@ -93,7 +93,7 @@ Settings fills the screen: tabs on top, one line per setting, and what the chose
 | Sound | Master volume, and engine, effects and menu on their own |
 | Controls | Gears, throttle and touch steering (touch screens), steering sensitivity, stick dead zone, vibration |
 | Camera | View, field of view, chase distance, shake |
-| Display | km/h or mph, Clean or Full display, display size, button size and visibility (touch screens), floating display, corner arrows, racing line |
+| Display | km/h or mph, Clean or Full display, display size, button size and visibility (touch screens), floating display, racing line, corner arrows (experimental, off by default) |
 
 Every menu works by touch, mouse, keys and controller: arrows or D-pad to move, Enter or A to select, Esc or B to go back, Q and E or the shoulder buttons to change tab. In Settings, Del or X resets one line; Shift Del or Y resets the tab. Screens, lists and values move as you go; a device set to reduce motion gets them without the movement.
 
