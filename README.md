@@ -37,7 +37,7 @@ Start the installed app once while online. After that it needs no connection.
 | Drift, handbrake | Space | B |
 | Look back | B | |
 | Nitro (tap) | Shift or N | A |
-| Pit this lap | T | D-pad up |
+| Pit board | T, then 1 to 6 (0 cancels) | D-pad up, then down to step through (left cancels) |
 | Reset to track | R | View |
 | Racing line | L | |
 | Pause, change weather | P or Esc | Menu |
@@ -59,6 +59,7 @@ Settings has Auto, Low, Medium, High, Ultra and, on computers, **Experimental**:
 
 ## Racing
 
+- **Pit stops** happen on the move. T or the Pit button opens a board on the right with the advised tyre already picked; choose another while you drive. The car gets its new tyres and any repairs as it crosses the line, at full speed.
 - **Time trial** saves your best lap on each track and vehicle and replays it as a see-through ghost. Turn it off in the Race tab. Laps with track-limit warnings or resets are not saved.
 - **Handling** has four modes in the Race tab. **Arcade** (the default) has its own model for cars and the motorbike: more grip, quicker steering and no spins. **Drift** has a loose tail: hold the steering on full power, dab the brake or press the button and the car slides, then steer and hold it on the throttle. Opposite steering straightens it; with the button held it swings into the next slide. **Grip** corners on rails: no slides, and the button becomes a pivot for very tight turns. Hard cornering charges a slingshot that fires when you straighten up. **Simulation** is the full tyre model with Casual, Sport and Pro aids; the motorbike can fall. Each keeps its own lap records and ghosts.
 - **Drifting** (Arcade): above 40 km/h, hold Drift and steer. Hold the steering to set the line, and steer fully the other way to swing the slide over. Let go of Drift to straighten up with a boost. The longer the slide, the bigger the boost, in three stages. Slides score points, chained slides multiply them, touching a wall loses them, and sliding refills the nitro.
