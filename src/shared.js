@@ -19,3 +19,5 @@ export const BK_APPLY=`{float hg=bkUp(bkv,vWP,15.),sk=mix(bkv.g,1.,hg);reflected
 // round-robin scratch objects for per-frame maths, so the hot path allocates nothing
 const pool=(f,n)=>{const a=Array.from({length:n},f);let i=0;return()=>a[i=(i+1)%n]};
 export const tmpV=pool(()=>new THREE.Vector3(),32),tmpC=pool(()=>new THREE.Color(),16);
+// nitro colours by stage: 1 blue, 2 cyan, 3 amber, 4 (perfect) violet. Flames, light on the road, speed effects and the bar in style.css all follow these
+export const TONE=[[.10,.42,1],[.10,.42,1],[.02,.90,1],[1,.58,.07],[.66,.24,1]];
