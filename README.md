@@ -95,7 +95,7 @@ Settings fills the screen: tabs on top, one line per setting, and what the chose
 | Camera | View, field of view, chase distance, shake |
 | Display | km/h or mph, Clean or Full display, display size, button size and visibility (touch screens), floating display, racing line, corner arrows (experimental, off by default) |
 
-Every menu works by touch, mouse, keys and controller: arrows or D-pad to move, Enter or A to select, Esc or B to go back, Q and E or the shoulder buttons to change tab. In Settings, Del or X resets one line; Shift Del or Y resets the tab. Screens, lists and values move as you go; a device set to reduce motion gets them without the movement.
+Every menu works by touch, mouse, keys and controller: arrows or D-pad to move, Enter or A to select, Esc or B to go back, Q and E or the shoulder buttons to change tab. You can hear and see a change in Settings at once, but it is only kept when you save it: S on a keyboard, X on a controller, or the Save button. Leaving with unsaved changes asks whether to save them. What you save stays on the device. Screens, lists and values move as you go; a device set to reduce motion gets them without the movement.
 
 ## Graphics settings
 
