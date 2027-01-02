@@ -24,4 +24,6 @@ export function paint(cv,d,id,w,h,dpr=1){if(!w||!h)return;cv.width=Math.round(w*
  run(34,'#0b070d');run(27,'#33202c');run(5.5,'#ff8a35','rgba(255,120,40,.9)');run(2,'#ffe2ae');
  const a=Q[0];c.fillStyle='#f3f1ea';c.save();c.translate(a[0],a[1]);c.fillRect(-2.4*k,-46*k/a[2],4.8*k/a[2],46*k/a[2]);c.fillStyle='#dd2b1c';c.beginPath();c.moveTo(0,-46*k/a[2]);c.lineTo(30*k/a[2],-37*k/a[2]);c.lineTo(0,-28*k/a[2]);c.fill();c.restore();
  // words sit on the left and along the bottom
- g=c.createLinearGradient(0,0,w*.72,0);g.addColorStop(0,'rgba(20,13,22,.93)');g.addColorStop(.55,'rgba(24,14,24,.80)');g.addColorStop(1,'rgba(24,14,24,0)');c.fillStyle=g;c.fillRect(0,0,w,h);g=c.createLinearGradient(0,h*.8,0,h);g.addColorStop(0,'rgba(18,12,21,0)');g.addColorStop(1,'rgba(18,12,21,.8)');c.fillStyle=g;c.fillRect(0,h*.8,w,h*.2)}
+ g=c.createLinearGradient(0,0,w*.72,0);g.addColorStop(0,'rgba(20,13,22,.93)');g.addColorStop(.55,'rgba(24,14,24,.80)');g.addColorStop(1,'rgba(24,14,24,0)');c.fillStyle=g;c.fillRect(0,0,w,h);g=c.createLinearGradient(0,h*.8,0,h);g.addColorStop(0,'rgba(18,12,21,0)');g.addColorStop(1,'rgba(18,12,21,.8)');c.fillStyle=g;c.fillRect(0,h*.8,w,h*.2);
+ // the lap as an SVG path, for the car lights that drive it
+ return'M'+Q.filter((_,i)=>i%2===0).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z'}

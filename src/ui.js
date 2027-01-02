@@ -45,10 +45,10 @@ export class UI{
     // a track can ask for its own hour or season; the one you had comes back afterwards
     for(const[k,n]of[['time',t.night],['season',t.season]]){if(n!==undefined){if(was[k]===undefined)was[k]=o[k];o[k]=n;o.rnd[k]=false}else if(was[k]!==undefined){o[k]=was[k];delete was[k]}}}if(d.k in{season:1,weather:1})o.rnd[d.k]=false;this.cb.change(d.k);this.redraw()}}
  redraw(){if(this.ov.hidden)this.draw();else this.renderOv?.()}
- show(f,mode='card'){this.mode=mode;document.documentElement.dataset.ov=mode;this.ov.className=mode;this.renderOv=()=>this.keep(()=>{this.ov.innerHTML=`<div class="${mode}" role="dialog" aria-modal="true">${f()}</div>`});this.renderOv();this.ov.hidden=false;this.ov.querySelector('.p')?.focus({preventScroll:true})}
- hide(){this.ov.hidden=true;this.renderOv=null;this.mode='';document.documentElement.dataset.ov=''}
+ show(f,mode='card'){clearTimeout(this.tm);clearTimeout(this.to);this.mode=mode;document.documentElement.dataset.ov=mode;this.ov.className=mode;this.renderOv=()=>this.keep(()=>{this.ov.classList.remove('in');this.ov.innerHTML=`<div class="${mode}" role="dialog" aria-modal="true">${f()}</div>`});this.renderOv();this.ov.classList.add('in');this.tm=setTimeout(()=>this.ov.classList.remove('in'),1100);this.ov.hidden=false;this.ov.querySelector('.p')?.focus({preventScroll:true})}
+ hide(){clearTimeout(this.tm);if(!this.ov.hidden&&this.mode&&this.mode!=='card'){this.ov.classList.remove('in');this.ov.classList.add('out');this.to=setTimeout(()=>{this.ov.classList.remove('out')},260);if(this.ov.contains(document.activeElement))document.activeElement.blur()}this.ov.hidden=true;this.renderOv=null;this.mode='';document.documentElement.dataset.ov=''}
  // pictures of the chosen circuit: behind the settings and the loading bar
- art(){for(const c of document.querySelectorAll('#art,#lart')){const w=c.clientWidth,h=c.clientHeight,t=this.o.track;if(w&&h&&this.data[t])try{paint(c,this.data[t],t,w,h,Math.min(1.5,devicePixelRatio||1))}catch(e){console.warn(e)}}}
+ art(){for(const c of document.querySelectorAll('#art,#lart')){const w=c.clientWidth,h=c.clientHeight,t=this.o.track;if(w&&h&&this.data[t])try{const p=paint(c,this.data[t],t,w,h,Math.min(1.5,devicePixelRatio||1));if(c.id==='art')c.parentElement.style.setProperty('--lap',`path("${p}")`)}catch(e){console.warn(e)}}}
  // what the player is holding decides which key names are shown
  dev(d){if(this.d!==d){this.d=d;document.documentElement.dataset.dev=d}}
  back(){if(this.mode==='set'||this.mode==='card')this.cb.act('close',{});else if(this.mode==='pause')this.cb.act('resume',{})}
