@@ -43,6 +43,7 @@ class Vehicle{
   let thr=inp.thr,brk=inp.brk;if(this.gear===-1)[thr,brk]=[brk,thr];
   if(!bike&&(as.auto||this.gear===-1||inp.brk>.1)){if(this.gear>0&&brk>.1&&this.vx<.6&&inp.thr<.1){this.stopT=(this.stopT||0)+dt;if(this.stopT>.3)this.gear=-1}else if(this.gear===-1&&inp.thr>.1&&this.vx>-1.2)this.gear=1;else if(brk<.1)this.stopT=0}
   this.thr=thr;this.brk=brk;this.sst=damp(this.sst,inp.steer,bike?KC.st*.58:KC.st,dt);const st=this.sst,hb=inp.hb?1:0;
+  const idle=this.gear===-1&&inp.thr<.05&&inp.brk<.05;if(idle&&v0<.12){this.gear=1;this.vx=this.vy=0;this.stopT=0}
   const comp=this.comp=clamp(1+q.kv*v0*v0/G,.4,2),dyn=.6*v0*v0,dmg=1-.35*this.damage,down=dyn*(s.clf+s.clr)*dmg*(1-.12*(this.draft||0)),N=m*G*comp+down;
   let mu=0;this.off=0;this.kerb=0;for(let i=0;i<4;i++){const w=W[i],lx=i<2?a:-b,ly=bike?0:(i%2?-1:1)*s.track/2,wx=this.x+sy*lx+cy*ly,wz=this.z+cy*lx-sy*ly,d=(wx-q.cx)*q.tz-(wz-q.cz)*q.tx;let g=this.mu(w,q,d,v0);if(w.surf>1){this.off++;g*=1.55}else if(w.surf===1&&(!T.def.city&&!T.def.mt||Math.abs(d)<q.hw+.5))this.kerb++;mu+=g/4;w.Fz=Math.max(60,N/4)}this.mu0=mu;
   const mA=lerp(mu,s.mu,.25),cap=mA*KC.cap*(m*G*comp+down*.8)/m;// a quarter of any lost grip is given back, so rain changes the feel without ruining the fun
@@ -51,31 +52,31 @@ class Vehicle{
   this.rpm=damp(this.rpm,inp.hold?lerp(s.idle,s.max*.62,inp.thr)+Math.sin(performance.now()*.03)*150*inp.thr:Math.min(s.max,Math.max(launch?lerp(s.idle,s.max*.55,thr):s.idle,er*rs))+(this.shiftT>0?-400:0),launch?9:24,dt);
   this.bst=Math.max(0,(this.bst||0)-dt);const nk=this.nitro(dt,inp,v0);let F=0;if(!inp.hold&&er<s.max*1.01)F=this.torqueAt(Math.min(s.max,Math.max(er,launch?s.max*.5:s.idle)))*thr*(this.shiftT>0?.5:1)*(1-.25*this.damage)*KC.push*(1+.75*nk)*gr*.92/s.R;
   const trac=m*(bike?Math.min(cap*.62,11.5)*(1+.35*nk):cap*.72*(1+.22*nk));this.tcOn=0;const spin=F>trac?F/trac-1:0;if(spin>0)F=trac;if(thr<.05&&v0>4)F-=.09*m*G*er/s.max;
-  let B=brk*m*Math.min(cap*(bike?.78:.92),G*(bike?1.75:2.6)+down/m)*(1-.2*this.damage);this.absOn=0;
+  let B=brk*m*Math.min(cap*(bike?.78:.92),G*(bike?1.75:2.6)+down/m)*(1-.2*this.damage);this.absOn=0;if(idle)B+=m*9;
   // ---- cornering: one of three cores decides where the nose points (tgt, k, z), how hard the path bends (ay) and what it costs in speed
   const ok=v0>8&&this.gear>0&&!inp.hold&&this.off<4&&!this.grace,lg=Math.min(1,Math.abs(B)/(m*cap));this.dX=Math.max(0,(this.dX||0)-dt);this.snap=Math.max(0,(this.snap||0)-dt);
   const wb=Math.max(4.6,s.wb*1.55)*(as.arc===3?.8:1),hold=Math.min(1,v0*v0/((wb+v0*.07)*cap)),fire=()=>{if(this.dC>=DRIFT[0]){const l=this.dC>=DRIFT[2]?3:this.dC>=DRIFT[1]?2:1;this.bst=[0,.55,.95,1.5][l];this.onboost?.(l)}this.dC=0};
   let D=0,tgt,ay,k,z;
   if(as.arc===2){// Drift core. The tail is a pendulum: power, a dab of brake or the Drift button sets it loose, and the slide then lives on the throttle.
    // The car goes where the nose and the power push it. Steering the other way straightens it, and with the button or brake held swings it through into the next slide. Lifting off lets it grip again.
-   const sp=smooth(7,15,v0),a0=Math.abs(this.dA),s0=Math.abs(st),mx=bike?.46:.90;this.pw=!this.ai&&thr>.7&&s0>.8&&v0<43?(this.pw||0)+dt:0;
-   if(!this.lo&&ok&&this.dX<=0&&(hb&&s0>.12||!this.ai&&brk>.2&&s0>.35||this.pw>.42)){this.lo=1;this.dS=0;this.dT=this.dE=this.dC=0;this.dR+=Math.sign(st)*(bike?1.7:2.7)}
-   if(this.lo){this.dT+=dt;const live=thr>.25||hb;this.dE=!live||a0<.21&&s0<.45&&this.dT>.35?this.dE+dt*(live?1:1.5):0;const sg=Math.sign(this.dA),over=this.dS&&sg!==this.dS&&!hb&&brk<.2;if(a0>.12)this.dS=sg;if(!ok||over||this.dE>.24){this.dS=0;this.lo=0;this.dX=.14;if(ok){fire();this.snap=.28}else this.dC=0}}
+   const sp=smooth(7,15,v0),a0=Math.abs(this.dA),s0=Math.abs(st),mx=bike?.46:.90;this.pw=!this.ai&&brk<.1&&thr>.7&&s0>.8&&v0<43?(this.pw||0)+dt:0;
+   if(!this.lo&&ok&&this.dX<=0&&(hb&&s0>.12||this.pw>.42)){this.lo=1;this.dS=0;this.dT=this.dE=this.dC=0;this.dR+=Math.sign(st)*(bike?1.7:2.7)}
+   if(this.lo){this.dT+=dt;const live=thr>.25&&brk<.2||hb;this.dE=!live||a0<.21&&s0<.45&&this.dT>.35?this.dE+dt*(live?1:1.5):0;const sg=Math.sign(this.dA),over=this.dS&&sg!==this.dS&&!hb;if(a0>.12)this.dS=sg;if(!ok||over||this.dE>.24){this.dS=0;this.lo=0;this.dX=.14;if(ok){fire();this.snap=.28}else this.dC=0}}
    if(this.lo){const p=.58+.42*thr,out=st*mx*p*(hb?1.12:1);tgt=lerp(this.dA*(hb?.95:.58),out,smooth(0,.5,s0))*sp;k=bike?7.5:6.4;z=.60;ay=cap*hold*clamp(this.dA/(bike?.42:.80)*(.40+.24*thr)+st*.58,-1.28,1.28);
-    D=a0>.1?Math.sign(this.dA):Math.sign(st);this.dC+=dt*(.35+1.1*a0);F*=.92;B=B*.5+m*(.4+2.1*a0)*(thr>.4?1:1.9)}
-   else{ay=st*cap*.92*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.06+.12*smooth(10,45,v0))*(1+1.1*lg):0;k=8.5;z=.78}
+    D=a0>.1?Math.sign(this.dA):Math.sign(st);this.dC+=dt*(.35+1.1*a0);F*=.92;B=B*(hb?.6:1)+m*(.4+2.1*a0)*(thr>.4?1:1.9)}
+   else{ay=st*cap*.92*Math.sqrt(1-.5*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.06+.12*smooth(10,45,v0))*(1-.6*lg):0;k=8.5;z=.78}
    this.drift=this.lo&&a0>.1?D:0}
   else if(as.arc===3){// Grip core. The nose and the path are one: no slides, steering answers at once. The button is a pivot: brakes on the inside wheels drag the car round tight corners.
    // Cornering hard winds up a slingshot that fires when the wheel comes back to centre.
-   this.pv=damp(this.pv||0,hb&&Math.abs(st)>.1&&ok?1:0,hb?16:9,dt);const pv=this.pv;ay=st*cap*Math.sqrt(1-.14*lg*lg)*hold*(1+.42*pv);tgt=v0>4&&!rev&&!bike?st*(.018+.26*pv):0;k=17;z=1;F*=1-.45*pv;B+=m*pv*(3+5*Math.abs(st));if(hb&&v0>1&&Math.abs(st)<.1)B+=m*cap*.4;
-   const load=v0>14&&ok?Math.abs(ay)/cap:0;this.cL=load>.5?load:0;if(this.cL){this.dC+=dt*(.25+.75*load)*(1+.5*pv);this.dE=0}else if(this.dC>0){this.dE+=dt;if(this.dE>.07){if(ok&&Math.abs(st)<.35)fire();else this.dC=0;this.dE=0}}}
+   this.pv=damp(this.pv||0,hb&&Math.abs(st)>.1&&ok?1:0,hb?16:9,dt);const pv=this.pv;ay=st*cap*Math.sqrt(1-.5*(1-pv)*lg*lg)*hold*(1+.42*pv);tgt=v0>4&&!rev&&!bike?st*(.018+.26*pv):0;k=17;z=1;F*=1-.45*pv;B+=m*pv*(3+5*Math.abs(st));if(hb&&v0>1&&Math.abs(st)<.1)B+=m*cap*.4;
+   const load=v0>14&&ok&&(brk<.2||hb)?Math.abs(ay)/cap:0;this.cL=load>.5?load:0;if(this.cL){this.dC+=dt*(.25+.75*load)*(1+.5*pv);this.dE=0}else if(this.dC>0){this.dE+=dt;if(this.dE>.07){if(ok&&Math.abs(st)<.35)fire();else this.dC=0;this.dE=0}}}
   else{// Arcade core. Hold the button to drift, release it to boost.
-   const tap=!bike&&brk>.25&&thr>.3&&Math.abs(st)>.55;if(!this.drift&&ok&&this.dX<=0&&(hb&&Math.abs(st)>.15||tap)){this.drift=Math.sign(st);this.dT=this.dC=this.dF=this.dE=0;this.dB=hb?0:1;this.dR+=this.drift*(bike?2.2:3.4)}
-   D=this.drift;if(D){const inn=st*D;this.dT+=dt;if(hb)this.dB=0;const held=hb||this.dB&&thr>.3&&inn>.12&&this.dT<9;this.dE=held?0:this.dE+dt;
+   if(!this.drift&&ok&&this.dX<=0&&hb&&Math.abs(st)>.15){this.drift=Math.sign(st);this.dT=this.dC=this.dF=this.dE=0;this.dR+=this.drift*(bike?2.2:3.4)}
+   D=this.drift;if(D){const inn=st*D;this.dT+=dt;const held=hb;this.dE=held?0:this.dE+dt;
     this.dF=held&&inn<-.6?this.dF+dt:0;if(this.dF>.2){D=this.drift=-D;this.dF=0;this.dR+=D*2.6}
     if(!ok||this.dE>.07){this.drift=D=0;this.dX=.16;if(ok)fire();this.dC=0;this.snap=.32}}
-   if(D){const inn=st*D,w=smooth(6,13,v0);this.dC+=dt*(.55+1.1*Math.abs(this.dA));tgt=D*w*(bike?.30+.16*inn:.50+.26*inn);ay=D*cap*hold*clamp(.56+.56*inn,-.08,1.12);B*=this.dB?.12:.6;F*=.78;B+=m*(1.2+2.6*Math.max(0,inn))*(thr>.4?1:1.9)}
-   else{ay=st*cap*Math.sqrt(1-.3*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.05+.075*smooth(10,45,v0))*(1+.9*lg):0;if(hb&&v0>1&&Math.abs(st)<.15)B+=m*cap*.45}
+   if(D){const inn=st*D,w=smooth(6,13,v0);this.dC+=dt*(.55+1.1*Math.abs(this.dA));tgt=D*w*(bike?.30+.16*inn:.50+.26*inn);ay=D*cap*hold*clamp(.56+.56*inn,-.08,1.12);B*=.6;F*=.78;B+=m*(1.2+2.6*Math.max(0,inn))*(thr>.4?1:1.9)}
+   else{ay=st*cap*Math.sqrt(1-.5*lg*lg)*hold;tgt=v0>4&&!rev&&!bike?st*(.05+.075*smooth(10,45,v0))*(1-.6*lg):0;if(hb&&v0>1&&Math.abs(st)<.15)B+=m*cap*.45}
    k=D?9.5:bike?9:11.5;z=D?.72:.9}
   // the two looser cores never carry the car right round: past 50 degrees to the road, turning further away fades out
   if(as.arc>1&&v0>5&&!rev){const g=wrapAng(this.yaw-this.dA-Math.atan2(q.tx,q.tz)),b=Math.abs(g);if(b>.9&&b<2&&ay*g>0){const f=clamp(1-(b-.9)*2,0,1);ay*=f;tgt*=.4+.6*f}}
@@ -84,7 +85,7 @@ class Vehicle{
   if(bike){const lt=clamp(Math.atan(ay/(G*1.05)),-1.03,1.03)*(D?.78:1),wn=lerp(15,10.5,smooth(20,80,v0));this.lr+=((lt-this.lean)*wn*wn-this.lr*wn*1.7)*dt;this.lean+=this.lr*dt;const f=Math.abs(lt)>.05?clamp(this.lean/lt,0,1.08):1;ay*=.45+.55*f}
   // ---- speed along the direction of travel
   const roll=.013*m*G,drag=dyn*s.cda*(1-.32*(this.draft||0))+roll*Math.min(1,v0)+(this.off?(W.some(w=>w.surf===3)?.22:.07)*m*G*this.off/4*Math.min(1,v0/4):0),hx=sy*q.tx+cy*q.tz,hl=cy*q.tx-sy*q.tz,grade=m*G*q.slope*hx*.6;
-  let V;if(rev||this.gear===-1){let u=this.vx+(-F-grade)/m*dt;const br=(B+drag)/m*dt;u=Math.abs(u)<=br&&F<1?0:u-Math.sign(u)*Math.min(Math.abs(u),br);if(u<-15)u=-15;V=u}
+  let V;if(rev||this.gear===-1){let u=this.vx+((this.gear===-1||F<0?-F:F)-grade)/m*dt;const br=(B+drag)/m*dt;u=Math.abs(u)<=br&&F<1?0:u-Math.sign(u)*Math.min(Math.abs(u),br);if(u<-15)u=-15;V=u}
   else{V=v0+(F-grade)/m*dt;V=Math.max(0,V-(B+drag)/m*dt);if(inp.hold)V=0}
   let wc,course=this.yaw-this.dA;
   if(this.gear===-1||rev){wc=V*Math.tan(st*(s.steer||.4)*.95)/s.wb;this.r=wc;this.yaw=wrapAng(this.yaw+wc*dt);this.vx=V;this.vy=0}
@@ -122,7 +123,7 @@ export class Car extends Vehicle{
   this.delta+=clamp(tgt-this.delta,-dt*(as.steer?2.6:5),dt*(as.steer?2.6:5));
   let thr=inp.thr,brk=inp.brk;if(this.gear===-1)[thr,brk]=[brk,thr];
   if(as.auto){if(this.gear>0&&brk>.1&&this.vx<.6&&inp.thr<.1){this.stopT=(this.stopT||0)+dt;if(this.stopT>.35)this.gear=-1}else if(this.gear===-1&&inp.thr>.1&&this.vx>-1.2){this.gear=1}else if(brk<.1)this.stopT=0}
-  this.thr=thr;this.brk=brk;
+  this.thr=thr;this.brk=brk;if(this.gear===-1&&inp.thr<.05&&inp.brk<.05){if(v<.15){this.gear=1;this.stopT=0;this.vx=this.vy=0}else brk=.55}
   // --- loads
   const comp=clamp(1+q.kv*this.vx*this.vx/G,.25,2.2);this.comp=comp;const rho=1.2,dyn=.5*rho*v*v,dmg=1-.35*this.damage;
   const Lf=dyn*s.clf*dmg*(1-.25*(this.draft||0)),Lr=dyn*s.clr*dmg,mg=m*G*comp;const dLong=m*this.ax*s.cgh/s.wb,dLat=m*this.ay*s.cgh/s.track;
